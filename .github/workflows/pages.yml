@@ -3,13 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       reviewed_release:
-        description: '确认要发布的版本，如 0.1.0，须与所选分支的 package.json 一致'
+        description: '确认要发布的版本，如 0.2.0，请选择匹配的已发布标签'
         required: true
         type: string
 permissions:
   contents: read
 env:
   ASTRO_TELEMETRY_DISABLED: "1"
+  AGENT_DISCOVERY_REPOSITORY: ${{ github.repository }}
 concurrency:
   group: handbook-pages
   cancel-in-progress: false
@@ -28,7 +29,19 @@ jobs:
           REVIEWED: ${{ inputs.reviewed_release }}
         run: node -e "if(require('./package.json').version!==process.env.REVIEWED)process.exit(1)"
       - run: npm ci --ignore-scripts
-      - run: npm test && npm run build && npm run test:ui
+      - run: npm test
+      - name: Fetch the exact published ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          mkdir -p release/github
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > release/latest.json
+          gh release download "$GITHUB_REF_NAME" -D release/github -p "agent-discovery-mac-$GITHUB_REF_NAME.zip" -p codex-mac.zip -p antigravity-mac.zip -p SHA256SUMS
+      - run: node scripts/release.mjs --published
+      - run: npm run test:ui
+      - run: node scripts/verify-updates.mjs
       - run: cd dist && shasum -a 256 -c SHA256SUMS
       - uses: actions/upload-pages-artifact@v3
         with:

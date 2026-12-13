@@ -1,6 +1,7 @@
 import {product, products, categories, pickDaily, parseFeed, searchIndex} from './core.mjs'
+import {startUpdates} from './update-view.mjs'
 const $ = (s) => document.querySelector(s)
-const {groups,news,pairs}=JSON.parse($('#seed').textContent)
+const {groups,news,pairs,repository,version}=JSON.parse($('#seed').textContent)
 const list=Array.from({length:Math.max(...Object.values(groups).map(v=>v.length))},(_,i)=>[groups.antigravity[i],groups.codex[i]]).flat().filter(Boolean)
 const byId=new Map(list.map(g=>[g.id,g]))
 const lookup=searchIndex(list)
@@ -118,7 +119,7 @@ function dismiss(){
 }
 
 function install(){
-  openPanel(`${top(ui('package')+'macOS · v0.1.0')}
+  openPanel(`${top(ui('package')+'macOS · v'+version)}
   <div class="inside"><h2 id="dialogTitle">把每日一技带进对话</h2><p class="lead">按需安装。每款插件均内置离线手册，在本机当天第一次符合条件的对话中向模型提供一条建议。是否展示取决于模型。</p>
   <div class="install-row">${prod('codex')}<a href="./codex-mac.zip" download class="black">${ui('download')}下载 Codex 插件</a></div>
   <ol><li>解压到固定位置，保留 codex 文件夹内的隐藏目录。</li><li>在终端输入 <code>codex plugin marketplace add</code>，加一个空格，拖入 codex 文件夹并回车。</li><li>在桌面插件目录安装「一技之长」，按提示复核并信任每日建议 Hook。</li></ol>
@@ -129,21 +130,22 @@ function install(){
   <p><a class="textlink" href="./plugins.md" download>下载完整安装、更新和卸载说明 ${ui('download')}</a></p></div>`)
 }
 function about(){
-  openPanel(`${top('一技之长 · v0.1.0')}<div class="inside">
+  openPanel(`${top('一技之长 · v'+version)}<div class="inside">
     <h2 id="dialogTitle">关于手册</h2><p>面向 macOS 用户的独立中文指南，与两款工具的厂商没有隶属关系。用法依据官方文档整理，入口、权限和可用范围可能随版本变化。</p>
     <h3>数据和隐私</h3><p>搜索和导入都在本地进行，浏览器记录与插件互相独立。安装包不会将聊天内容发送给本站。公司内部通知请在获准的本地副本中查阅。</p>
     <h3>开放接口</h3><p><a href="./feed.json" download class="textlink">下载本版手册更新流</a>　<a href="./llms.txt" download class="textlink">下载智能体索引</a></p>
     <h3>第三方许可</h3><pre>${esc($('#credits').content.textContent)}</pre></div>`)
 }
+const versions=startUpdates({repository,version,render:messages})
 function messages(){
   const all=[...imported,...updates].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
   const count=all.filter(v=>!read.has(v.id)).length
-  $('#dot').hidden=!count
+  $('#dot').hidden=!count && !versions.visible()
   if(page!=='messages') return
   $('#inbox').innerHTML=`<div class="bar"><h2>消息中心<span id="totalNews">${count} 未读</span></h2>
     <button data-act="read-all" class="light" ${count?'':'disabled'}>${ui('mail-open')}全部已读</button></div>
     <p class="intro">手册更新随版本发布。也可以在本机导入已有通知，查看技能更新或监控消息。</p>
-    <div class="feed-tools"><button class="black" data-act="import">${ui('upload')}导入消息</button>
+    ${versions.html()}<div class="feed-tools"><button class="black" data-act="import">${ui('upload')}导入消息</button>
     <a class="light" href="./example.json" download>下载模拟数据 ${ui('download')}</a>
     ${imported.length?'<button data-act="clear-import">移除已导入消息</button>':''}</div>
     <div class="feed-list">${all.map(m=>`<article class="feed ${read.has(m.id)?'read':''}">
@@ -277,5 +279,6 @@ document.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('hashchange',route)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)feature()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){feature(); versions.checkIfDue()}})
 route()
+versions.checkIfDue()

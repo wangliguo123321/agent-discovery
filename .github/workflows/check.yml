@@ -3,11 +3,13 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 permissions:
   contents: read
 env:
   ASTRO_TELEMETRY_DISABLED: "1"
+  AGENT_DISCOVERY_REPOSITORY: ${{ github.ref_type == 'tag' && github.repository || '' }}
 jobs:
   test:
     runs-on: macos-latest
@@ -23,10 +25,13 @@ jobs:
       - run: npm run build
       - run: cd dist && shasum -a 256 -c SHA256SUMS
       - run: npm run test:ui
+      - if: github.ref_type == 'tag'
+        run: node scripts/verify-updates.mjs
+      - run: npm run release:check
+      - if: github.ref_type == 'tag'
+        run: node scripts/rehearse-release.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: agent-discovery-mac
-          path: |
-            release/*.zip
-            dist/SHA256SUMS
-            dist/index.html
+          path: release/github/
+          if-no-files-found: error

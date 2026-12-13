@@ -2,6 +2,8 @@
 import {readFileSync} from 'node:fs'
 import {buildSync} from 'esbuild'
 import {verify} from '../core.mjs'
+import {validRepo} from '../release.mjs'
+import pkg from '../../package.json'
 import brand from '../brand.svg?raw'
 import flight from '../flight.svg?raw'
 import style from '../style.css?raw'
@@ -10,6 +12,9 @@ import antigravity from '../../content/antigravity.json'
 import news from '../../content/updates.json'
 import pairs from "../../content/pairs.json"
 
+const {version} = pkg
+const repository = process.env.AGENT_DISCOVERY_REPOSITORY || ''
+if (repository && !validRepo(repository)) throw Error('非法发布仓库名')
 const groups = {antigravity,codex}
 verify(groups)
 const names = ('arrow-up-right arrow-right chevron-left chevron-right bookmark bookmark-check download search check circle-check x ' +
@@ -21,7 +26,7 @@ const icons = names.map(name=>{
   return '<symbol id="i-'+name+'" viewBox="0 0 24 24">'+svg.split(/<svg[^>]+>/)[1].split('</svg>')[0]+'</symbol>'
 }).join('')
 const script=buildSync({entryPoints:['src/app.mjs'], minify:true, bundle:true, write:false,target:'es2021',platform:'browser',legalComments:'inline'}).outputFiles[0].text
-const data=JSON.stringify({groups,news,pairs}).replaceAll('<','\\u003c')
+const data=JSON.stringify({groups,news,pairs,version,repository}).replaceAll('<','\\u003c')
 const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFileSync('node_modules/'+fn,'utf8')).join('\n')
 ---
 <!doctype html>
@@ -67,7 +72,7 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
       <section id="inbox" hidden></section>
       <noscript>请打开 JavaScript，或直接在下载包中阅读 Markdown 手册。</noscript>
     </main>
-    <footer class="wrap"><span>一技之长 <small>v0.1.0</small></span><span>收藏和学习进度仅保存在当前浏览器</span>
+    <footer class="wrap"><span>一技之长 <small>v{version}</small></span><span>收藏和学习进度仅保存在当前浏览器</span>
       <button data-act="about">关于与许可</button></footer>
     <dialog id="panel" aria-labelledby="dialogTitle"></dialog>
     <div id="toast" role="status" aria-live="polite" hidden></div>
