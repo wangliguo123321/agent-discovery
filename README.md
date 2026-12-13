@@ -1,6 +1,8 @@
 # 一技之长 · AI 能力手册
 
-刚装好 Antigravity 或 Codex，不知道它还会什么？从 [打开离线手册](docs/handbook.html) 开始。使用 GitHub 时下载原始 HTML，在浏览器打开即可。无需安装插件。
+刚装好 Antigravity 或 Codex，不知道它还会什么？[打开一技之长](https://yijizhichang.pages.dev/)，无需安装插件。也可以从 GitHub 下载[离线手册](docs/handbook.html)的原始 HTML，在浏览器打开。
+
+**以前下载过离线手册？** 在[网页版消息中心](https://yijizhichang.pages.dev/#messages)下载内容包，回到旧手册的「消息中心」导入并确认。这个操作只更新讲解。想使用最新界面，打开网页版即可。
 
 **先读懂一个功能。** [什么时候该用 /teamwork？](docs/teamwork.md) 看它如何先问清范围、确认验收标准，再让不同助手分阶段交付。还可以比较 `/swarm`、`/boost` 和子代理，按手头任务选择。
 

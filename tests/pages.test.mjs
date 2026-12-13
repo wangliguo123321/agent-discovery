@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
+import {mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {checkBuild, checkOutput} from '../scripts/pages.mjs'
+import {checkBuild, checkOutput, publishChannel} from '../scripts/pages.mjs'
 
 function dir(t) {
   const folder=mkdtempSync(join(tmpdir(),'guide-pages-'))
@@ -20,6 +20,17 @@ test('only main can deploy a static, unbound handbook', t=>{
   assert.throws(()=>checkBuild({...prod,AGENT_DISCOVERY_REPOSITORY:'private/repo'},root))
   mkdirSync(join(root,'functions'))
   assert.throws(()=>checkBuild(prod,root))
+})
+
+test('the public content download contains exactly the bundled issue and has a checksum',t=>{
+  const root=dir(t)
+  const bytes=Buffer.from('{"revision":4}')
+  const seed={contentDownload:true,bundled:JSON.parse(bytes)}
+  assert.throws(()=>publishChannel(root,seed,Buffer.from('{"revision":3}')))
+  assert.throws(()=>publishChannel(root,{...seed,contentDownload:false},bytes))
+  publishChannel(root,seed,bytes)
+  assert.deepEqual(readFileSync(join(root,'channel-v2.json')),bytes)
+  assert.match(readFileSync(join(root,'SHA256SUMS'),'utf8'),/^[0-9a-f]{64}  channel-v2\.json\n$/)
 })
 
 test('the Pages directory rejects extra files, missing downloads, private bindings and symlinks',t=>{

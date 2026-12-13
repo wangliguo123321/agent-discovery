@@ -1,5 +1,7 @@
 # 一技之长的公开网站
 
+[网站首页](https://yijizhichang.pages.dev/) · [消息中心](https://yijizhichang.pages.dev/#messages) · [当前累计内容包](https://yijizhichang.pages.dev/channel-v2.json)
+
 ## 首次接入
 
 在 Cloudflare Pages 选择 [连接 Git 仓库](https://developers.cloudflare.com/pages/get-started/git-integration/)。只授权本项目。源码仓库保留私有，Cloudflare 构建时可读取其代码。使用默认的 pages.dev 域名和免费方案。
@@ -24,6 +26,6 @@
 
 ## 公开范围
 
-允许发布首页、插件说明、消息样例与更新流、工具索引、接入说明、三个 Mac ZIP 和校验和。额外生成 404 页面和缓存响应头。HTML 本身也含离线附件。提交前需同时检查手册内容、AGENTS.md、技能、插件 Hook 和安装脚本。禁止加入公司资料、真实反馈、个人路径或密钥。收藏和学习进度保存在当前浏览器，不随设备自动同步。
+允许发布首页、插件说明、消息样例与更新流、工具索引、接入说明、三个 Mac ZIP 和校验和。网站另提供与页面内嵌内容一致的 channel-v2.json，校验和写入站点的 SHA256SUMS。额外生成 404 页面和缓存响应头。HTML 本身也含离线附件。提交前需同时检查手册内容、AGENTS.md、技能、插件 Hook 和安装脚本。禁止加入公司资料、真实反馈、个人路径或密钥。收藏和学习进度保存在当前浏览器，不随设备自动同步。
 
 仓库代码、历史、测试和开发文档保留在私有仓库。访客可以看到网页实际运行的前端代码和下载包内容。GitHub Release、GitHub Pages 及私有库的定时任务均独立于这条发布流程。

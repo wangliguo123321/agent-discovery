@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
@@ -22,19 +23,31 @@ export function checkOutput(dir) {
   const html = readFileSync(resolve(dir,'index.html'),'utf8')
   const seed = JSON.parse(html.match(/<script[^>]*id="seed"[^>]*>([^<]+)<\/script>/)?.[1] || 'null')
   assert.equal(seed?.repository, '', '网页必须独立于私有仓库')
+  return seed
+}
+
+export function publishChannel(dir, seed, bytes) {
+  assert.equal(seed.contentDownload,true,'站点缺少内容包入口')
+  assert.deepEqual(JSON.parse(bytes),seed.bundled,'下载包与页面内容不一致')
+  const file='channel-v2.json'
+  writeFileSync(resolve(dir,file),bytes,{flag:'wx'})
+  const digest=createHash('sha256').update(bytes).digest('hex')
+  appendFileSync(resolve(dir,'SHA256SUMS'),digest+'  '+file+'\n')
 }
 
 if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
   checkBuild(process.env, '.')
   for (const step of ['content:check', 'test', 'build', 'release:check']) {
-    execFileSync('npm', ['run',step], {stdio:'inherit', env:{...process.env, ASTRO_TELEMETRY_DISABLED:'1'}})
+    execFileSync('npm', ['run',step], {stdio:'inherit', env:{...process.env, ASTRO_TELEMETRY_DISABLED:'1', GUIDE_PAGES:'1'}})
   }
-  checkOutput('dist')
+  publishChannel('dist',checkOutput('dist'),readFileSync('content/channel-v2.json'))
   writeFileSync('dist/_headers', [
     '/*',
     '  Cache-Control: public, max-age=0, must-revalidate',
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: no-referrer',
+    '/channel-v2.json',
+    '  Content-Disposition: attachment; filename="channel-v2.json"',
     ''
   ].join('\n'), {flag:'wx'})
   writeFileSync('dist/404.html', '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>一技之长</title><p>没有找到这个页面。<a href="/">返回技能手册</a></p></html>\n', {flag:'wx'})

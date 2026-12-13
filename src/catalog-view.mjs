@@ -3,7 +3,7 @@ import {editionView} from './edition-view.mjs'
 import {validateVersions} from './lifecycle.mjs'
 import {shouldCheck,validRepo} from './release.mjs'
 
-export function startCatalog({base,bundled,repo,esc,changed,refresh,report=()=>{}}) {
+export function startCatalog({base,bundled,repo,esc,changed,refresh,downloads=false,report=()=>{}}) {
   const online=validRepo(repo)
   const key='agent-discovery.content.v2.'+(online?repo:'local')
   let versions={}
@@ -58,12 +58,13 @@ export function startCatalog({base,bundled,repo,esc,changed,refresh,report=()=>{
       <div class="version-row"><b>技能内容 · 第 ${active.revision} 期</b>
       ${online?`<button class="light" data-content="sync" ${busy?'disabled':''}>${busy?'同步中…':'更新内容'}</button>
       <label><input type="checkbox" data-content="auto" ${enabled?'checked':''} ${storage?'':'disabled'}> 每天自动更新</label>`:''}
+      ${downloads?`<a class="light" href="./channel-v2.json" download>下载第 ${bundled.revision} 期内容包</a>`:''}
       <button class="light" data-content="import" ${busy?'disabled':''}>导入内容包</button>
       ${active===bundled?'':'<button class="textlink" data-content="restore" '+(busy?'disabled':'')+'>恢复随附内容</button>'}
       </div>
       <h3>${esc(active.title)}</h3>
       <div class="edition-links">${active.highlights.filter(id=>ids.has(id)).map(id=>`<a href="#guide/${id}"><small>${id.startsWith('codex-')?'Codex':'Antigravity'}</small>${esc(ids.get(id).title)} <span>↗</span></a>`).join('')}</div>
-      <p>${active.published} · ${online?'仅在打开或返回手册时从 GitHub 同步已整理的用法。':'本地版可导入同项目的 JSON 内容包。'}不会安装技能或修改插件。</p>
+      <p>${active.published} · ${downloads?'网页版刷新即可查看更新。使用旧版离线手册时，下载内容包后，在旧手册的「消息中心」选择「导入内容包」。':online?'仅在打开或返回手册时从 GitHub 同步已整理的用法。':'本地版可导入同项目的 JSON 内容包。'}不会安装技能或修改插件。</p>
       ${preview?`<div class="release-tip"><b>第 ${preview.revision} 期 · ${esc(preview.title)}</b>
         <span>请先确认文件来自可信维护者。</span><button data-content="accept">确认更新</button><button data-content="cancel">取消</button></div>`:''}
       <span role="status">${esc(status)}</span></section>${view().settings()}`

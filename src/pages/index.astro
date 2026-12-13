@@ -33,7 +33,8 @@ const icons = names.map(name=>{
   return '<symbol id="i-'+name+'" viewBox="0 0 24 24">'+svg.split(/<svg[^>]+>/)[1].split('</svg>')[0]+'</symbol>'
 }).join('')
 const script=buildSync({entryPoints:['src/app.mjs'], minify:true, bundle:true, write:false,target:'es2021',platform:'browser',legalComments:'inline'}).outputFiles[0].text
-const data=JSON.stringify({groups,bundled,news,pairs,version,repository,common,starters}).replaceAll('<','\\u003c')
+const contentDownload=process.env.GUIDE_PAGES==='1'
+const data=JSON.stringify({groups,bundled,news,pairs,version,repository,common,starters,contentDownload}).replaceAll('<','\\u003c')
 const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFileSync('node_modules/'+fn,'utf8')).join('\n')
 ---
 <!doctype html>

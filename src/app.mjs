@@ -6,7 +6,7 @@ import {startFeedback} from './feedback.mjs'
 import {startCatalog} from './catalog-view.mjs'
 import {startUpdates} from './update-view.mjs'
 const $ = (s) => document.querySelector(s)
-const {groups:base,bundled,news,pairs,repository,version,common,starters}=JSON.parse($('#seed').textContent)
+const {groups:base,bundled,news,pairs,repository,version,common,starters,contentDownload}=JSON.parse($('#seed').textContent)
 let groups,byId,lookup,updates
 const panel=$('#panel'), query=$('#query')
 const key = 'yijizhichang.v1'
@@ -187,7 +187,8 @@ function showFeedback(){
 }
 const feedback=startFeedback({version,repository,render:showFeedback,toast,titleFor:id=>channel.view().all.get(id)?.title})
 const report=code=>feedback.report(code)
-const channel=startCatalog({base,bundled,repo:repository,esc,report,refresh:messages,changed:()=>{
+const channel=startCatalog({base,bundled,repo:repository,esc,report,refresh:messages,
+  downloads:contentDownload && location.protocol!=='file:',changed:()=>{
   rebuild()
   render()
   if(current)route()
