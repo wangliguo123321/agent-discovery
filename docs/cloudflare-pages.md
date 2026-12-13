@@ -21,11 +21,13 @@
 
 1. 在分支上改手册或页面，复核所有公开文字和下载文件。内容包按[内容规则](lifecycle.md)更新。测试和发布前请保留旧的本地包，在干净目录中验证。
 2. 审核通过后合入 main。Cloudflare 从该次提交构建，执行内容校验、单元测试、静态构建和发布包校验。请继续在 Mac 上执行[完整浏览器和宿主检查](release-policy.md)。云端 Linux 会跳过 Mac 专属测试。
-3. 在 Cloudflare 的 Deployments 核对生产分支、提交编号及成功状态。用未登录的浏览器打开正式网址，检查首页、`/#guide/antigravity-teamwork`、配置助手下载和 `/SHA256SUMS`。新版本发布后需要刷新已打开的标签页。旧离线手册和已安装的插件仍是本地副本。
+3. 在 Cloudflare 的 Deployments 核对生产分支、提交编号及成功状态。用未登录的浏览器打开正式网址，检查首页、`/#guide/antigravity-teamwork`、接入页两种工具的复制内容、/yiji/manifest.txt、项目下载和 `/SHA256SUMS`。新版本发布后需要刷新已打开的标签页。旧离线手册和已安装的插件仍是本地副本。
 4. 构建失败时保留上一版，查看失败步骤后修复再推送。若线上有误，先在 Pages 选上一个成功的生产部署回滚，再将修复合入 main，避免下一次推送重新引入问题。
 
 ## 公开范围
 
 允许发布首页、插件说明、消息样例与更新流、工具索引、接入说明、三个 Mac ZIP 和校验和。网站另提供与页面内嵌内容一致的 channel-v2.json，校验和写入站点的 SHA256SUMS。额外生成 404 页面和缓存响应头。HTML 本身也含离线附件。提交前需同时检查手册内容、AGENTS.md、技能、插件 Hook 和安装脚本。禁止加入公司资料、真实反馈、个人路径或密钥。收藏和学习进度保存在当前浏览器，不随设备自动同步。
+
+从 v0.8.0 起另允许公开 yiji 目录中的 manifest.txt、install.sh、SKILL.md、antigravity.md 和 codex.md。五个文件均在校验清单中。发布前在 Mac 运行 npm run build:pages 和 node scripts/verify-welcome.mjs，复核脚本和网站复制内容的校验值，详见[用户更新规则](agent-updates.md)。
 
 仓库代码、历史、测试和开发文档保留在私有仓库。访客可以看到网页实际运行的前端代码和下载包内容。GitHub Release、GitHub Pages 及私有库的定时任务均独立于这条发布流程。

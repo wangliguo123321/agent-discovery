@@ -34,7 +34,8 @@ const icons = names.map(name=>{
 }).join('')
 const script=buildSync({entryPoints:['src/app.mjs'], minify:true, bundle:true, write:false,target:'es2021',platform:'browser',legalComments:'inline'}).outputFiles[0].text
 const contentDownload=process.env.GUIDE_PAGES==='1'
-const data=JSON.stringify({groups,bundled,news,pairs,version,repository,common,starters,contentDownload}).replaceAll('<','\\u003c')
+const manager=contentDownload?JSON.parse(process.env.GUIDE_MANAGER||'null'):null
+const data=JSON.stringify({groups,bundled,news,pairs,version,repository,common,starters,contentDownload,manager}).replaceAll('<','\\u003c')
 const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFileSync('node_modules/'+fn,'utf8')).join('\n')
 ---
 <!doctype html>
@@ -58,16 +59,20 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
         <a href="#messages">消息中心<span id="dot" hidden></span></a>
         <a href="#feedback">问题反馈</a>
       </nav>
-      <a href="#start" id="back-start">配置助手</a>
-      <button id="install" class="black"><svg class="i"><use href="#i-download"/></svg>更多插件</button>
+      <a href="#start" class="black" id="back-start">让助手查手册 <svg class="i"><use href="#i-arrow-up-right"/></svg></a>
     </div></header>
     <main class="wrap">
       <section id="welcome" hidden></section>
+      <div id="advanced-install" hidden><button id="install" class="light"><svg class="i"><use href="#i-download"/></svg>进阶选项 · 每日推荐插件</button></div>
       <div id="hero">
         <div id="illustration" set:html={flight}></div>
         <div id="featured"></div>
       </div>
       <section id="shelf">
+        <div id="first-use" hidden>
+          <span>第一次来？<b>点卡片看用法</b>，无需安装。想在对话里直接问？</span>
+          <a href="#start">把手册交给助手 <svg class="i"><use href="#i-arrow-up-right"/></svg></a>
+        </div>
         <div class="bar">
           <h2><span id="heading">技能手册</span><span id="total"></span></h2>
           <label class="search">

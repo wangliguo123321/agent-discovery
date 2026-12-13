@@ -1,73 +1,146 @@
-// This is a local, explicit clipboard handoff. It never detects an app or claims installation.
-export function requestFor(task,common,install=true){
-  if(!install)return task.prompt+'\n\n以下是虚构的试用素材。\n'+task.sample
-  return [
-    '请帮我在当前 Mac 配好「一技之长」，只为我正在用的 Agent 新增一个个人技能。随后用下面的虚构素材做一次演示。',
-    common.scope, common.host, common.file, common.verify,
-    '请在配置状态之后另起一段做示范。以下格式仅用于示范部分。'+task.prompt,
-    '示例素材\n'+task.sample,
-    '以下是需要保存的技能正文。',common.block
-  ].join('\n\n')
-}
+import {setupText,verifyText} from './connect.mjs'
 
-export function startWelcome({common,starters,ui,esc,openPanel,top,productMark}){
+const tools={antigravity:'Antigravity',codex:'Codex'}
+
+// Only copy an explicit request. A clipboard result says nothing about installation.
+export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,manager,initialHost}){
   const root=document.querySelector('#welcome')
   const $=q=>root.querySelector(q)
   const icons=['file-text','list-checks','columns-2','chart-no-axes-combined','bug','clock']
-  let active=starters[0]
-  root.innerHTML=`<div class="welcome-body">
-    <div class="welcome-intro">
-      <div class="supported">${productMark('codex')} Codex <i></i> ${productMark('antigravity')} Antigravity <i></i> Mac</div>
-      <h1>让你的 AI 助手<br>学会这 <em>6</em> 件事</h1>
-      <p class="intro-line">复制一次，粘贴到正在用的 AI 对话里发送。<br>助手会自己配置，再用示例做给你看。</p>
-      <div class="start-action">
-        <button class="send-to" data-start="setup">${ui('copy')} 复制给我的 AI 助手</button>
-        <button class="inspect" data-start="preview">查看复制内容</button>
+  let active=starters[0],host
+  const copyStatus='<div class="step-result" role="status" aria-live="polite"></div>'
+  const heading=(n,label)=>`<h2><span class="step-no">${n}</span>${label}</h2>`
+  const download=`<a class="light" href="./yiji-mac.zip" download>${ui('download')} 下载完整项目</a>`
+  const projectSteps=`<p>解压后，用 <b data-tool-name></b> 打开 <b>yiji</b> 文件夹，再把安装请求发给它。完整项目含两本手册，离线安装不含更新检查。</p>`
+  const setup=`<div class="start-action">
+    <button class="send-to" data-start="setup">${ui('copy')} <span></span></button>
+    <button class="inspect" data-start="preview">查看复制内容</button>
+  </div>${copyStatus}`
+  root.innerHTML=`<div class="welcome-heading">
+      <div class="supported">${ui('book-open')} Mac <i></i> ${manager?'安装与更新 · 第 '+esc(manager.revision)+' 期':'离线安装'}</div>
+      <h1>让你的助手学会<em>查手册</em></h1>
+      <p>下次直接问“怎么让多个助手分工？”，就能查到用法、限制和官方出处。</p>
+    </div>
+    <div class="welcome-body">
+      <div class="welcome-intro">
+        ${heading(1,'选你正在用的助手')}
+        <div class="host-choice" role="group" aria-label="选择助手">
+          ${Object.entries(tools).map(([key,name])=>`<button data-start="host" data-host="${key}">${productMark(key)}${name}${ui('check')}</button>`).join('')}
+        </div>
+        <div data-copy-zone>
+          ${heading(2,manager?'把安装请求发给它':'下载后交给助手安装')}
+          ${manager?`<p class="start-info">复制后，粘贴到 Mac 上的 <b data-tool-name></b> 对话里发送。首次安装和旧版升级都用这一步。</p>
+          <label class="weekly-check"><input type="checkbox" data-start-weekly autocomplete="off"><span>使用一技之长时，每周最多检查一次更新</span></label>
+          <p class="check-note">默认手动检查。开启后发现新版会先询问，确认后才更新。没有后台推送。</p>`:`<div class="offline-first">${download}${projectSteps}</div>`}
+          ${setup}
+          <p class="grant-note">${manager?'助手将联网获取安装脚本和手册并写入本机。':'助手需要读取项目并写入本机。'}请先核对权限，再确认安装。</p>
+        </div>
       </div>
-      <div class="step-result" role="status" aria-live="polite"></div>
-      <div class="fineprint">只新增一个个人技能，无后台任务。<br>公司电脑限制安装？<button data-start="try">只试一次，不安装 ${ui('arrow-up-right')}</button></div>
+      <div class="welcome-check" data-copy-zone>
+        ${heading(3,'新开对话，确认能用了')}
+        <p class="start-info">等助手完成配置后，在 <b data-tool-name></b> 新开一个对话，发下面这句。</p>
+        <div class="check-prompt">
+          <p></p>
+          <button class="textlink" data-start="verify">${ui('copy')} 复制验证问题</button>
+        </div>
+        ${copyStatus}
+        <div class="check-tip">${ui('circle-check')}<p><b>怎样算成功？</b> 助手能从手册中找到具体条目，给出期号和官方链接。只说“文件已保存”还需验证。</p></div>
+        <p class="grant-note">手册用来查做法，不会开通付费功能。</p>
+      </div>
     </div>
-    <div class="demo-wrap">
-      <div class="demo-bar"><b>${ui('messages-square')} 配好后，这样说就行</b><span>示例对话</span></div>
-      <div class="choices" role="group" aria-label="选择试用任务">${starters.map((t,i)=>`<button data-start="pick" data-key="${t.id}">${ui(icons[i])}${esc(t.title)}</button>`).join('')}</div>
-      <div class="sample-chat" aria-live="polite"></div>
-    </div>
-  </div>
-  <details class="whole-project">
-    <summary>${ui('package')} 想把完整项目交给助手？<span>含两款工具的用法手册</span>${ui('chevron-right')}</summary>
-    <div class="full-steps">
-      <p>解压后用 Codex 或 Antigravity 打开 <b>yiji</b> 文件夹，发这句话。助手会把工作方法和两本手册一起配好。</p>
-      <div>帮我装好一技之长，试一份周报。<button data-start="phrase">${ui('copy')} 复制这句话</button></div>
-      <a class="black" href="./yiji-mac.zip" download>${ui('download')} 下载完整项目</a>
-      <a class="textlink" href="./START.md" download>只下载可发给助手的精简文件</a>
-    </div>
-  </details>`
-  const status=$('.step-result')
+    <div class="start-more">
+      <details class="whole-project">
+        <summary>${ui('package')}${manager?'安装遇到问题？':'没有识别手册？'}<span>${manager?'排查权限或改用离线包':'查看解决办法和精简版'}</span>${ui('chevron-right')}</summary>
+        <div class="full-steps">
+          <h3>新对话找不到手册</h3>
+          <p>先确认发送给了上面选中的助手，再重启它，打开新对话重试验证问题。若只收到示例，请回到第 2 步重新复制安装请求。</p>
+          ${manager?`<div data-copy-zone>
+            <h3>助手不能联网</h3>${projectSteps}
+            <div class="more-actions">${download}<button class="textlink" data-start="phrase">${ui('copy')} 复制离线安装请求</button></div>
+            ${copyStatus}
+          </div>`:''}
+          <h3>电脑禁止安装</h3>
+          <p>遵守公司的权限设置。可以<a class="textlink" href="#explore">直接查手册</a>，或在下面选个任务试一次。</p>
+          <div data-copy-zone>
+            <h3>只想让助手掌握六种工作方法</h3>
+            <p>精简版不含两本工具手册和更新检查。复制精简版给 <b data-tool-name></b>，或把下载的 START.md 发给它。</p>
+            <div class="more-actions">
+              <button class="textlink" data-start="lite">${ui('copy')} 复制精简版</button>
+              <button class="inspect" data-start="lite-preview">查看内容</button>
+              <a class="textlink" href="./START.md" download>${ui('download')} 下载 START.md</a>
+            </div>${copyStatus}
+          </div>
+        </div>
+      </details>
+      <details class="demo-wrap">
+        <summary>${ui('messages-square')}先试一次，不安装<span>体验写周报、整理待办等六种方法</span>${ui('chevron-right')}</summary>
+        <div class="demo-body" data-copy-zone>
+          <div class="choices" role="group" aria-label="选择试用任务">${starters.map((t,i)=>`<button data-start="pick" data-key="${t.id}">${ui(icons[i])}${esc(t.title)}</button>`).join('')}</div>
+          <div class="sample-chat" aria-live="polite"></div>
+          <button class="light" data-start="try">${ui('copy')} 复制试用示例</button>
+          ${copyStatus}
+        </div>
+      </details>
+    </div>`
+
   function choose(task){
     active=task
-    status.textContent=''
+    $('.demo-body .step-result').textContent=''
     for(const b of root.querySelectorAll('[data-key]'))b.setAttribute('aria-pressed',String(b.dataset.key===task.id))
     $('.sample-chat').innerHTML=`<div class="said"><b>帮我${esc(task.title)}。</b>${esc(task.sample)}</div>
       <div class="replied"><span>${ui('sparkles')}</span><p>${esc(task.preview)}</p></div>`
   }
+  const weekly=$('[data-start-weekly]')
+  function select(value){
+    const next=value==='codex'?'codex':'antigravity'
+    if(next===host)return
+    host=next
+    if(weekly)weekly.checked=false
+    for(const b of root.querySelectorAll('[data-host]'))b.setAttribute('aria-pressed',String(b.dataset.host===host))
+    for(const label of root.querySelectorAll('[data-tool-name]'))label.textContent=tools[host]
+    for(const status of root.querySelectorAll('.step-result'))status.textContent=''
+    $('.send-to span').textContent='复制给 '+tools[host]
+    $('.check-prompt p').textContent=verifyText(host)
+  }
   choose(active)
+  select(typeof initialHost==='function'?initialHost():initialHost)
+  weekly?.addEventListener('change',()=>{$('.welcome-intro .step-result').textContent=''})
+
   function inspect(text,manual){
     openPanel(top('一技之长')+`<div class="inside intro-copy"><h2 id="dialogTitle">${manual?'请手动复制下方文字':'将发给助手的内容'}</h2>
-      <p>只包含工作方法、配置说明和虚构示例。不会读取你的对话或个人文件。</p>
+      <p>请确认接收请求的助手是 ${tools[host]}。复制到剪贴板后，仍需你粘贴并发送。</p>
       <textarea readonly aria-label="发给助手的文字">${esc(text)}</textarea>
       <p>按 ⌘ A 全选、⌘ C 复制。回到助手的输入框，按 ⌘ V 粘贴后发送。</p></div>`)
     const box=document.querySelector('.intro-copy textarea')
     box.focus();box.select()
   }
+  function request(act){
+    if(act==='verify')return verifyText(host)
+    if(act==='try')return active.prompt+'\n\n以下是虚构的试用素材。\n'+active.sample
+    if(act==='lite'||act==='lite-preview'){
+      return ['请只给当前 Mac 上的 '+tools[host]+' 安装一技之长精简版。无需演示。',common.scope,common.host,common.file,common.verify,common.block].join('\n\n')
+    }
+    if(!manager||act==='phrase')return '请在 Mac 上只为 '+tools[host]+' 安装当前 yiji 项目里的「一技之长」完整版。请先阅读 START.md，使用本地文件，不联网，跳过任务演示。安装后核对技能和两本手册，报告实际识别情况，并从手册中找一条用法，附期号和官方链接。'
+    return setupText(host,manager,weekly.checked)
+  }
   root.addEventListener('click',async e=>{
     const b=e.target.closest('[data-start]')
     if(!b)return
     const act=b.dataset.start
+    if(act==='host'){select(b.dataset.host);return}
     if(act==='pick'){choose(starters.find(t=>t.id===b.dataset.key));return}
-    const text=act==='phrase'?'帮我装好一技之长，试一份周报。':requestFor(active,common,act!=='try')
-    if(act==='preview'){inspect(text,false);return}
+    const result=b.closest('[data-copy-zone]').querySelector('.step-result')
+    let text
+    try{text=request(act)}catch{
+      result.textContent='安装信息不完整，已停止复制。请刷新网页重试或使用下方的离线包。'
+      return
+    }
+    if(act==='preview'||act==='lite-preview'){inspect(text,false);return}
+    const target=host
     try{await navigator.clipboard.writeText(text)}catch{inspect(text,true);return}
-    if(act==='phrase'){b.textContent='已复制';return}
-    status.innerHTML=`${ui('check')} <span>${act==='setup'?'配置说明和示例已复制':'仅复制了本次示例'}。回到 Codex 或 Antigravity，按 <b>⌘ V</b> 粘贴并发送。${act==='setup'?'看到示例后，直接说你想做什么。':''}</span>`
+    if(target!==host)return
+    const detail=act==='try'?'仅复制了本次示例，不会安装技能。':act==='verify'?'已复制验证问题。请新开对话。':act==='lite'?'已复制精简版。':'已复制安装请求。'
+    result.innerHTML=`${ui('check')}<span>${detail}回到 ${tools[host]}，按 <b>⌘ V</b> 粘贴并发送。</span>`
   })
+  return {select}
 }

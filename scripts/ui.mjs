@@ -69,6 +69,7 @@ try {
   await $('#importFeed').setInputFiles({name:'input.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(malicious))})
   await $('[data-act=import-ok]').click()
   assert.equal(await $('.feed img').count(),0)
+  await $('#back-start').click()
   await $('#install').click()
   assert.equal(await $('dialog a[download]').count(),3)
   for(const a of await $('dialog a[download]').all()){

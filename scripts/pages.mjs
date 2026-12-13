@@ -4,6 +4,7 @@ import {appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync} fr
 import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {managedBundle,writeManaged} from './managed.mjs'
 
 // Cloudflare reads this private repository, but only dist is served to readers.
 const published = ['index.html','plugins.md','example.json','feed.json','llms.txt','START.md',
@@ -37,15 +38,22 @@ export function publishChannel(dir, seed, bytes) {
 
 if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
   checkBuild(process.env, '.')
+  const bundle=managedBundle()
   for (const step of ['content:check', 'test', 'build', 'release:check']) {
-    execFileSync('npm', ['run',step], {stdio:'inherit', env:{...process.env, ASTRO_TELEMETRY_DISABLED:'1', GUIDE_PAGES:'1'}})
+    execFileSync('npm', ['run',step], {stdio:'inherit', env:{...process.env, ASTRO_TELEMETRY_DISABLED:'1',
+      GUIDE_PAGES:'1', GUIDE_MANAGER:JSON.stringify(bundle.metadata)}})
   }
-  publishChannel('dist',checkOutput('dist'),readFileSync('content/channel-v2.json'))
+  const seed=checkOutput('dist')
+  assert.deepEqual(seed.manager,bundle.metadata)
+  publishChannel('dist',seed,readFileSync('content/channel-v2.json'))
+  writeManaged('dist',bundle)
   writeFileSync('dist/_headers', [
     '/*',
     '  Cache-Control: public, max-age=0, must-revalidate',
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: no-referrer',
+    '/yiji/*',
+    '  X-Robots-Tag: noindex',
     '/channel-v2.json',
     '  Content-Disposition: attachment; filename="channel-v2.json"',
     ''

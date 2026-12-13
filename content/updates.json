@@ -3,6 +3,12 @@
   "title": "一技之长",
   "items": [
     {
+      "id": "v0.8-managed",
+      "title": "让助手查完整手册，发现新版先问你",
+      "content_text": "在「让助手查手册」选择 Antigravity 或 Codex，复制请求并发到本机对话。旧版用户也只需接入一次。可选每周检查，在使用一技之长时生效。确认后助手会备份旧版并更新两本手册。",
+      "date_published": "2026-12-13T23:00:00+08:00"
+    },
+    {
       "id": "v0.7-capabilities",
       "title": "第 4 期 · 哪些任务需要多个助手？",
       "content_text": "从 /teamwork 看起，了解分阶段验收、并行分工和反复验证的区别。选「Antigravity → Agent 使用」，再把入口切到「斜杠命令」，就能集中查看命令指南。",

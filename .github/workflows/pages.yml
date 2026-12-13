@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       reviewed_release:
-        description: '确认要发布的版本，如 0.7.0，请选择匹配的已发布标签'
+        description: '确认要发布的版本，如 0.8.0，请选择匹配的已发布标签'
         required: true
         type: string
 permissions:

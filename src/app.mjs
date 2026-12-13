@@ -6,7 +6,7 @@ import {startFeedback} from './feedback.mjs'
 import {startCatalog} from './catalog-view.mjs'
 import {startUpdates} from './update-view.mjs'
 const $ = (s) => document.querySelector(s)
-const {groups:base,bundled,news,pairs,repository,version,common,starters,contentDownload}=JSON.parse($('#seed').textContent)
+const {groups:base,bundled,news,pairs,repository,version,common,starters,contentDownload,manager}=JSON.parse($('#seed').textContent)
 let groups,byId,lookup,updates
 const panel=$('#panel'), query=$('#query')
 const key = 'yijizhichang.v1'
@@ -134,6 +134,7 @@ function detail(g){
     ${related}
     <details class="example"><summary>看一个例子<span>可选，按自己的任务改写</span>${ui('chevron-right')}</summary>
       <p>${esc(g.example)}</p><button data-act="copy">${ui('copy')}复制示例</button></details>
+    <a href="#start" data-connect="${product(g)}" class="connect-guide">想在对话里问？让 ${products[product(g)]} 查这本手册 ${ui('arrow-up-right')}</a>
     <div class="guide-topics">${topicsFor(g).map(t=>`<span>${esc(t)}</span>`).join('')}<button data-act="feedback" data-id="${g.id}">反馈这条用法 ↗</button></div>
     ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>${(g.reviewed||"2026-12-13").replaceAll("-",".")} 查阅文档 · 未逐项实测</span></div></div>
     <div class="actions"><button data-act="link">${ui('link')}${location.protocol==='file:'?'复制官方链接':'复制链接'}</button>
@@ -202,7 +203,7 @@ function messages(){
   if(page!=='messages') return
   $('#inbox').innerHTML=`<div class="bar"><h2>消息中心<span id="totalNews">${count} 未读</span></h2>
     <button data-act="read-all" class="light" ${count?'':'disabled'}>${ui('mail-open')}全部已读</button></div>
-    <p class="intro">技能和配置可以单独更新。软件升级与本地导入的通知分开管理。</p>
+    <p class="intro">${manager?'给助手装过旧版？<a class="connect-guide" href="#start">接入新版并选择每周检查 ↗</a>':'技能和配置可以单独更新。软件升级与本地导入的通知分开管理。'}</p>
     ${channel.html()}${versions.html()}<div class="feed-tools"><button class="black" data-act="import">${ui('upload')}导入消息</button>
     <a class="light" href="./example.json" download>下载模拟数据 ${ui('download')}</a>
     ${imported.length?'<button data-act="clear-import">移除已导入消息</button>':''}</div>
@@ -256,7 +257,8 @@ function render(){
   document.title=starting?'一技之长 · 开始使用':'一技之长 · AI 技能手册'
   document.body.classList.toggle('starting',starting)
   $('#welcome').hidden=!starting
-  $('#install').hidden=starting
+  $('#advanced-install').hidden=!starting
+  $('#first-use').hidden=page!=='explore'
   $('#back-start').hidden=starting
   $('#hero').hidden=page!=='explore'
   $('#inbox').hidden=page!=='messages'
@@ -284,6 +286,8 @@ async function copy(text,b){
   setTimeout(()=>{if(b.isConnected)b.innerHTML=old},1600)
 }
 document.addEventListener('click',async e=>{
+  const connect=e.target.closest('a[href="#start"]')
+  if(connect) welcome.select(connect.dataset.connect||selected)
   const file=e.target.closest('a[download]')
   if(file && location.protocol==='file:' && $('#offlineFiles')){
     const name=file.getAttribute('href').split('/').pop()
@@ -373,7 +377,7 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('hashchange',route)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){feature(); versions.checkIfDue();channel.checkIfDue()}})
-startWelcome({common,starters,ui,esc,openPanel,top,productMark})
+const welcome=startWelcome({common,starters,ui,esc,openPanel,top,productMark,manager,initialHost:()=>selected})
 route()
 versions.checkIfDue()
 channel.checkIfDue()

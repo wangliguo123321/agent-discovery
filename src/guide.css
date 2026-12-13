@@ -105,3 +105,10 @@
 .lesson .guide-entry button:hover{text-decoration:underline}
 .options-guide:focus{outline:none}
 .options-guide{scroll-margin-block:66px}
+#first-use{display:flex;gap:6px 15px;align-items:center;flex-wrap:wrap;color:#66695f;font-size:14px;margin:0 0 22px}
+#first-use b{font-weight:590;color:#343830}
+#first-use a,.connect-guide{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#b73d0c}
+#first-use a:hover,.connect-guide:hover{text-decoration:underline}
+.lesson .connect-guide{margin-top:20px;font-size:14px}
+#first-use .i,.connect-guide .i{height:15px;width:15px}
+@media(max-width:790px){#back-start.black{font-size:13px;min-height:36px;padding:0 12px}#back-start .i{display:none}#first-use{font-size:13px;line-height:1.7}}

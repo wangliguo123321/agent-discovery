@@ -16,11 +16,10 @@ const skillPath='.agents/skills/yiji'
 const issue=json('channel-v2')
 const cards=catalog({codex:json('codex'),antigravity:json('antigravity')},issue)
 const skill=read(skillPath+'/SKILL.md')
-const weekly=json('starters')[0]
 const common=instructions(skill)
 const start=`# 一技之长 · 交给你正在用的 Agent
 
-把这个文件发给 Mac 上的 Codex 或 Antigravity，说「帮我装好一技之长，试一份周报」。只有这份文件也能用。
+把这个文件发给 Mac 上的 Codex 或 Antigravity，说「请安装一技之长并检查手册」。只有这一份文件时仅能安装六种工作方法。要让助手获取完整手册和检查更新，请打开 https://yijizhichang.pages.dev/#start 复制对应助手的请求。
 
 ## 给接手的 Agent
 
@@ -30,9 +29,7 @@ const start=`# 一技之长 · 交给你正在用的 Agent
 2. 若用户给了完整项目，检查 scripts/setup-yiji.sh、.agents/skills/yiji/SKILL.md 和两份参考文件的路径与类型。参考手册留到提问时按需查找，不要一次读完。核对后，在该项目目录为当前宿主运行 \`sh scripts/setup-yiji.sh codex\` 或 \`sh scripts/setup-yiji.sh antigravity\`，再在同一条命令末尾加 --check 复核。脚本遇到冲突时停止写入，不要绕过检查。仅在当前项目试用无需运行脚本。
 3. 若只有这一份说明或粘贴的文字，${common.file}
 4. ${common.verify}
-5. 除非用户要求跳过，否则当场做一次。优先用用户提供的任务。没有任务时标明是虚构示例，按周报方法直接输出以下素材的三行结果，最后邀请他发来自己的几句工作记录。
-
-> ${weekly.sample}
+5. 若有完整手册，按对应索引查一条真实用法，给出期号与官方链接。缺少手册时明确说明。只在用户主动要求试用时再做示例。
 
 ## 技能正文
 
@@ -61,7 +58,7 @@ export const handoffFiles={
 
 用 Mac 上的 Codex 或 Antigravity 打开这个 yiji 文件夹，直接发送下面这句话。
 
-> 帮我装好一技之长，试一份周报。
+> 请安装一技之长，核对两本手册，告诉我其中一个功能的用法、期号和官方链接。
 
 配好后，换个对话，像平时一样把手头的工作发给它。比如“把这段会议记录整理成谁要做什么、哪天交”。
 
