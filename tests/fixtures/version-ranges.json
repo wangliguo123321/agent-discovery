@@ -1,0 +1,167 @@
+{
+  "schema": 2,
+  "revision": 2,
+  "published": "2026-12-13",
+  "title": "客户端版本测试样例",
+  "highlights": [
+    "antigravity-quota-indicator",
+    "codex-worktree",
+    "antigravity-grill-me"
+  ],
+  "entries": [
+    {
+      "id": "antigravity-quota-indicator",
+      "title": "在输入框旁查看剩余额度",
+      "summary": "在 Antigravity App 里随时查看上下文用了多少、模型组还剩多少额度。个人账号可以开启这个进度环。",
+      "category": "配置",
+      "command": "Context and quota indicator",
+      "keywords": [
+        "剩余额度",
+        "配额",
+        "用量",
+        "进度环",
+        "上下文窗口",
+        "Usage",
+        "Context Window"
+      ],
+      "steps": [
+        "在 Mac 的 Antigravity App 按 ⌘ 和英文逗号打开设置。若进入项目设置，切回全局设置。",
+        "进入 Appearance，展开 Advanced Settings，在 Chat Layout 下开启 Context and quota indicator。",
+        "回到至少收到过一次模型回复的对话，点击发送按钮旁的圆环。先看 Context Window 的占用，再看 Usage 里的模型组剩余额度。"
+      ],
+      "example": "打开一段已有回复的长对话，点进度环，分别找到对话内容占用的空间和当前模型组的剩余额度。再切到另一段短对话比较。",
+      "check": "可以分别看到上下文占用和模型用量。上下文占用达到 80% 时圆环会变成警示色，这个颜色只提示当前上下文的使用情况。",
+      "note": "需要 Antigravity App 2.38.0 或更高版本。此开关默认关闭，仅对个人 Google 账号开放。企业账号看不到该项。对话刚压缩过时，需等下一次回复后再看计数。",
+      "source": "https://antigravity.google/docs/settings/#context-and-quota-indicator",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "antigravity-grill-me",
+      "title": "让智能体逐题追问需求",
+      "summary": "只有一个初步想法时，让智能体逐题厘清受众、约束和取舍，形成可核对的需求。",
+      "category": "协作",
+      "command": "/grill-me",
+      "keywords": [
+        "需求分析",
+        "访谈",
+        "追问",
+        "澄清",
+        "产品设计",
+        "提问"
+      ],
+      "steps": [
+        "输入 /grill-me，加一句你想解决的问题和已知条件。",
+        "在输入框上方的问题卡中选择答案，或在 Other 里补充，再点 Submit。点 Skip 跳过，右上角的 × 可以中止提问。",
+        "要求它把你的选择和仍未决定的事项分列出来，逐项核对有没有误解。"
+      ],
+      "example": "/grill-me 我想给小团队做一个查找旧会议结论的工具。请一次问一个问题，优先弄清资料范围、搜索习惯和访问权限，最后整理成一页需求。",
+      "check": "最后的需求能回答谁来用、能查哪些内容、怎样算查对，没决定的内容有明确标记。",
+      "note": "问题卡打开时输入框仍可用，可以提前输入追问。交互式 CLI 的问答界面有所不同。",
+      "source": "https://antigravity.google/docs/commands/grill-me/",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "antigravity-overview",
+      "title": "在侧栏找齐成果和后台任务",
+      "summary": "长对话里不必逐条翻找消息，通过概览面板集中检查生成的文档、任务与文件改动。",
+      "category": "效率",
+      "command": "⌘⌥O",
+      "keywords": [
+        "侧边栏",
+        "概览",
+        "面板",
+        "后台进度",
+        "成果",
+        "任务列表",
+        "快捷键"
+      ],
+      "steps": [
+        "在目标对话按 ⌘⌥O，或点右上角 Toggle Overview Panel 展开概览。",
+        "选择对应的成果或后台任务打开详情。列表较长时点 See all 查看剩余条目。",
+        "Software Engineering 布局可从 Customize Sections 显示 Modified Files。使用 Knowledge Work 时，要等对话产生输出才有概览，直接查看 Documents、Artifacts 或 Background Tasks。"
+      ],
+      "example": "在生成过实施计划的对话中按 ⌘⌥O，打开计划，再查看 Background Tasks 下有没有仍在执行的任务。",
+      "check": "计划应在对话旁边打开。已完成的任务可用 See all 查找，空分类通常不会显示。",
+      "note": "Knowledge Work 在 App 2.30.0 起提供，没有自定义分区菜单。窗口较窄时概览会临时覆盖对话。",
+      "source": "https://antigravity.google/docs/side-panel/",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "codex-worktree",
+      "title": "用独立工作树试做第二版",
+      "summary": "在同一 Git 仓库隔离一套新改动，原目录保留正在制作的版本，方便对照效果。",
+      "category": "协作",
+      "command": "Worktree",
+      "keywords": [
+        "Git 工作树",
+        "隔离开发",
+        "/worktree",
+        "并行方案",
+        "替代版本"
+      ],
+      "steps": [
+        "在桌面版选中 Git 项目并新建对话，从输入框下方选择 Worktree。",
+        "选择作为起点的分支，检查是否需要带入尚未提交的改动。",
+        "查看工作目录。如有检出不完整的提示，先核对起点提交、文件和未提交改动。确认没有在旧快照上工作，再运行验证。"
+      ],
+      "example": "在这份独立工作树里为首页制作紧凑版导航，只调整导航区域，保留全部链接。给出预览方式和改动清单，先不要提交或合并。",
+      "check": "确认两个对话的工作路径不同，原目录中的导航和未提交改动都保持原样。",
+      "note": "App 26.1209 增加了检出异常提醒，可能保留上次正常快照。工作树可能缺少被忽略的本地文件，别直接复制含凭据的配置。",
+      "source": "https://learn.chatgpt.com/docs/environments/git-worktrees",
+      "reviewed": "2026-12-13"
+    }
+  ],
+  "lifecycle": [
+    {
+      "id": "antigravity-quota-indicator",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "App 2.38.0 的发布说明列出了额度指示器。个人 Google 账号可用。",
+      "source": "https://antigravity.google/docs/changelog/?tab=hub#rel-hub-2.38.0",
+      "since": "2.38.0"
+    },
+    {
+      "id": "antigravity-grill-me",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "2.26.0 起问题显示在输入框上方。更早版本会替换输入框。",
+      "source": "https://antigravity.google/docs/commands/grill-me/",
+      "since": "2.26.0",
+      "older": {
+        "steps": [
+          "在提供 /grill-me 的旧版 App 里，输入命令和你要讨论的需求。",
+          "问题卡会替换输入框。选择答案并提交，想中止时点卡片底部的 Cancel。",
+          "问题结束后，逐项核对智能体整理的选择和待确认事项。"
+        ],
+        "note": "这里显示的是 2.26.0 以前的问答界面。若命令列表没有这一项，请先检查客户端是否支持。"
+      }
+    },
+    {
+      "id": "antigravity-overview",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "两种布局的概览入口不同，Knowledge Work 没有 Customize Sections。",
+      "source": "https://antigravity.google/docs/side-panel/"
+    },
+    {
+      "id": "codex-worktree",
+      "status": "active",
+      "client": "codex-app",
+      "reviewed": "2026-12-13",
+      "reason": "App 26.1209 的更新记录说明，检出可能不完整时会告警并保留上次正常快照。",
+      "source": "https://learn.chatgpt.com/docs/changelog#codex-2026-12-10-app",
+      "since": "26.1209",
+      "older": {
+        "steps": [
+          "打开桌面版 Plugins，在 Installed 里检查目标插件是否启用。",
+          "若尚未安装，先核对发布方、授权范围和连接账号，确认后再按加号安装并完成连接。",
+          "新开对话前核对运行环境。标为 Desktop only 的插件需要本机对话，即便从桌面打开 Cloud 也无法使用。输入 @ 选择可用插件，再说明要查的文件、时间和返回格式。"
+        ],
+        "note": "旧版未必会报告工作树检出不完整。先核对起点提交、文件和未提交改动。不要直接复制含凭据的本地配置。"
+      }
+    }
+  ]
+}

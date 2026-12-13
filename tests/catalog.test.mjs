@@ -8,7 +8,7 @@ import {reviewPage} from '../scripts/source-report.mjs'
 
 const read=k=>JSON.parse(readFileSync(new URL('../content/'+k+'.json',import.meta.url),'utf8'))
 const base={codex:read('codex'),antigravity:read('antigravity')}
-const initial=read('channel-v1')
+const initial=JSON.parse(readFileSync(new URL('./fixtures/version-ranges.json',import.meta.url),'utf8'))
 function update(){
   const next=structuredClone(initial)
   next.revision+=2
@@ -28,9 +28,7 @@ test('highlights occupy the first local days of a new issue, one per app',()=>{
 test('cumulative data supports skipping an issue and in-place corrections that preserve IDs',()=>{
   const doc=update()
   const g=doc.entries[0]
-  const original=base[product(g)][0]
-  doc.highlights=doc.highlights.map(id=>id===g.id?original.id:id)
-  g.id=original.id
+  const original=initial.entries[0]
   const result=newerChannel(base,initial,doc)[product(g)]
   assert.equal(searchIndex(result)('独立更新里的新标题')[0].id,original.id)
   assert.notEqual(original.title,g.title)
@@ -44,7 +42,7 @@ test('reject code, non-official sources, malformed data and broken references be
     d=>d.entries[0].source='https://antigravity.google.invalid/',d=>d.entries[0].source='javascript:void(0)',
     d=>d.entries[0].source='https://antigravity.google/?next=example',d=>d.entries.push(d.entries[0]),
     d=>d.entries[0].category='<svg>',d=>d.entries[0].id='codex-foo" onload',d=>d.highlights[0]='codex-missing',
-    d=>d.published='2026-02-30',d=>d.schema=2,d=>d.revision=1.5
+    d=>d.published='2026-02-30',d=>d.schema=1,d=>d.revision=1.5
   ]){
     const d=update()
     action(d)
@@ -55,7 +53,7 @@ test('reader uses only the bound GitHub content path and enforces actual byte li
   const repo='owner/discovery'
   assert.throws(()=>channelUrl('../evil/owner'))
   const data=await downloadChannel(repo,async(url,init)=>{
-    assert.equal(url,'https://raw.githubusercontent.com/owner/discovery/main/content/channel-v1.json')
+    assert.equal(url,'https://raw.githubusercontent.com/owner/discovery/main/content/channel-v2.json')
     assert.equal(init.credentials,'omit')
     assert.equal(init.redirect,'error')
     assert.equal(init.referrerPolicy,'no-referrer')

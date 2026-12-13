@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import {buildSync} from 'esbuild'
 import {catalog} from '../catalog.mjs'
-import bundled from '../../content/channel-v1.json'
+import bundled from '../../content/channel-v2.json'
 import {validRepo} from '../release.mjs'
 import pkg from '../../package.json'
 import brand from '../brand.svg?raw'
@@ -68,6 +68,7 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
         </div>
         <div id="controls"></div>
         <div id="meta"></div>
+        <div id="archived"></div>
         <div id="grid" aria-label="技能列表"></div>
       </section>
       <section id="inbox" hidden></section>

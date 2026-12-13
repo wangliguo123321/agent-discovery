@@ -1,4 +1,5 @@
 import {dayNumber,product,products,verify} from './core.mjs'
+import {checkContinuity,effectiveCard,validateLifecycle,validateVersions} from './lifecycle.mjs'
 import {validRepo} from './release.mjs'
 
 // Reviewed display data only. Never evaluate a snippet, import a module, or write a plugin.
@@ -17,8 +18,8 @@ function date(s){
   requireValue(/^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s)
 }
 export function validateChannel(data){
-  shape(data,['schema','revision','published','title','entries','highlights'])
-  requireValue(data.schema===1 && Number.isSafeInteger(data.revision) && data.revision>0)
+  shape(data,['schema','revision','published','title','entries','highlights','lifecycle'])
+  requireValue(data.schema===2 && Number.isSafeInteger(data.revision) && data.revision>0)
   text(data.title,90)
   date(data.published)
   requireValue(Array.isArray(data.entries) && data.entries.length>0 && data.entries.length<=500)
@@ -38,20 +39,26 @@ export function validateChannel(data){
     requireValue(!u.port && !u.search && !/[\s\\]/.test(g.source))
   }
   const h=data.highlights
-  requireValue(Array.isArray(h) && h.length>0 && h.length<=16 && h.every(id=>ids.has(id)) && new Set(h).size===h.length)
+  requireValue(Array.isArray(h) && h.length<=16 && h.every(id=>ids.has(id)) && new Set(h).size===h.length)
   requireValue(new TextEncoder().encode(JSON.stringify(data)).length<=maxBytes)
   return data
 }
 // Overlay always starts from the same built-in base, including after a skipped revision.
-export function catalog(base,channel){
+export function allCards(base,channel){
+  return new Map([...Object.values(base).flat(),...channel.entries].map(g=>[g.id,g]))
+}
+export function catalog(base,channel,versions={}){
   validateChannel(channel)
+  validateVersions(versions)
+  const all=allCards(base,channel)
+  const rules=validateLifecycle(channel,all)
+  // Validate even archived entries so a later restoration cannot introduce unsafe data.
+  verify(Object.fromEntries(Object.keys(products).map(k=>[k,[...all.values()].filter(g=>product(g)===k)])))
   const groups={}
   const shift=dayNumber(new Date(channel.published+'T12:00:00'))
-  const cards=new Map(channel.entries.map(g=>[g.id,g]))
-  const first=channel.highlights.map(id=>cards.get(id))
+  const order=new Set([...channel.highlights,...channel.entries.map(g=>g.id),...all.keys()])
   for(const k of Object.keys(products)){
-    const ordered=[...new Set([...first,...cards.values()])].filter(g=>product(g)===k)
-    const entries=[...ordered,...base[k].filter(g=>!cards.has(g.id))]
+    const entries=[...order].filter(id=>id.startsWith(k+'-')).map(id=>effectiveCard(all.get(id),rules.get(id),versions)).filter(Boolean)
     // Place highlights on the first days, while preserving pickDaily in both macOS hooks.
     const offset=((shift%entries.length)+entries.length)%entries.length
     groups[k]=offset?[...entries.slice(-offset),...entries.slice(0,-offset)]:entries
@@ -59,19 +66,20 @@ export function catalog(base,channel){
   verify(groups)
   return groups
 }
-export function newerChannel(base,current,candidate) {
-  const groups=catalog(base,candidate)
+export function newerChannel(base,current,candidate,versions={}) {
+  const groups=catalog(base,candidate,versions)
   if(candidate.revision<current.revision || candidate.published<current.published)
     throw Error('内容包版本较旧，已保留现有内容')
   if(candidate.revision===current.revision){
     if(JSON.stringify(current)!==JSON.stringify(candidate))throw Error('同一期内容存在冲突')
     return null
   }
+  checkContinuity(current,candidate)
   return groups
 }
 export function channelUrl(repo) {
   if(!validRepo(repo))throw Error('未绑定仓库')
-  return `https://raw.githubusercontent.com/${repo}/main/content/channel-v1.json`
+  return `https://raw.githubusercontent.com/${repo}/main/content/channel-v2.json`
 }
 export async function downloadChannel(repo,fetcher=fetch){
   const controller=new AbortController()

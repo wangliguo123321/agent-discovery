@@ -78,7 +78,7 @@ export function buildPlugins(sourceDir = join(root, 'content'), destination = jo
   const outputs = []
   try {
     const base=Object.fromEntries(Object.keys(products).map(k=>[k,cardsFor(k,sourceDir)]))
-    const path=join(sourceDir,'channel-v1.json')
+    const path=join(sourceDir,'channel-v2.json')
     const snapshot=existsSync(path)?catalog(base,JSON.parse(readFileSync(path,'utf8'))):base
     for (const [host, product] of Object.entries(products)) {
       const cards = snapshot[host]

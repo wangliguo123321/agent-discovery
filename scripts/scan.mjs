@@ -4,6 +4,7 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {discover as codex} from './sources/codex.mjs'
 import {discover as antigravity} from './sources/antigravity.mjs'
+import {reviewQueue} from './review-queue.mjs'
 import {reviewPage} from './source-report.mjs'
 
 const approved=new Set([
@@ -71,6 +72,20 @@ async function main(){
   const previous=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):null
   const {index,...result}=compare(await scan(),previous)
   const report={date:new Date().toISOString(),...result}
+  const read=name=>JSON.parse(readFileSync(name,'utf8'))
+  const issue=read('content/channel-v2.json')
+  const rules=new Map(issue.lifecycle.map(r=>[r.id,r]))
+  const all=new Map([...read('content/codex.json'),...read('content/antigravity.json'),...issue.entries].map(g=>[g.id,g]))
+  const cards=[...all.values()].filter(g=>rules.get(g.id)?.status!=='retired').map(g=>{
+    const rule=rules.get(g.id)
+    return rule?.reviewed>(g.reviewed||'')?{...g,reviewed:rule.reviewed}:g
+  })
+  const cache='artifacts/source-state/guides.json'
+  const {tasks,state}=reviewQueue(cards,report,existsSync(cache)?read(cache):{})
+  report.tasks=tasks
+  const queue={date:report.date,revision:issue.revision,complete:!report.errors.length,tasks}
+  writeFileSync(dir+'/queue.json',JSON.stringify(queue,null,2)+'\n')
+  console.log('需复核',tasks.length,'条，本次新增或变化',tasks.filter(t=>t.fresh).length,'条。')
   writeFileSync(dir+'/report.json',JSON.stringify(report,null,2)+'\n')
   writeFileSync(dir+'/review.html',reviewPage(report))
   const count=status=>result.items.filter(row=>row.status===status).length
@@ -78,7 +93,7 @@ async function main(){
   console.log(summary)
   for(const tool of ['codex','antigravity'])
     console.log(tool,['技能','配置','用法','更新'].map(k=>k+result.items.filter(row=>row.tool===tool&&row.kind===k).length).join(' · '))
-  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### 官方来源巡检\n'+summary+'\n\n下载 official-sources 中的 review.html 查看候选。异常时保留上次完整记录，未发布任何内容。\n')
+  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### 官方来源巡检\n'+summary+'\n\n需复核 '+tasks.length+' 篇。下载 official-sources 中的 queue.json 查看复核任务，review.html 查看候选。异常时保留上次完整记录，未发布任何内容。\n')
   if(result.errors.length){
     console.error('采集不完整，查看 report.json。保留原有基线。')
     process.exitCode=1
@@ -86,6 +101,8 @@ async function main(){
   }
   mkdirSync('artifacts/source-state',{recursive:true})
   writeFileSync(file+'.tmp',JSON.stringify(index))
+  writeFileSync(cache+'.tmp',JSON.stringify(state))
+  renameSync(cache+'.tmp',cache)
   renameSync(file+'.tmp',file)
 }
 if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url))await main()

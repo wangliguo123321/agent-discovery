@@ -1,0 +1,373 @@
+{
+  "schema": 2,
+  "revision": 2,
+  "published": "2026-12-13",
+  "title": "按版本选用法，避免找不到入口",
+  "highlights": [
+    "antigravity-quota-indicator",
+    "codex-worktree",
+    "antigravity-grill-me",
+    "codex-plugin"
+  ],
+  "entries": [
+    {
+      "id": "antigravity-quota-indicator",
+      "title": "在输入框旁查看剩余额度",
+      "summary": "在 Antigravity App 里随时查看上下文用了多少、模型组还剩多少额度。个人账号可以开启这个进度环。",
+      "category": "配置",
+      "command": "Context and quota indicator",
+      "keywords": [
+        "剩余额度",
+        "配额",
+        "用量",
+        "进度环",
+        "上下文窗口",
+        "Usage",
+        "Context Window"
+      ],
+      "steps": [
+        "在 Mac 的 Antigravity App 按 ⌘ 和英文逗号打开设置。若进入项目设置，切回全局设置。",
+        "进入 Appearance，展开 Advanced Settings，在 Chat Layout 下开启 Context and quota indicator。",
+        "回到至少收到过一次模型回复的对话，点击发送按钮旁的圆环。先看 Context Window 的占用，再看 Usage 里的模型组剩余额度。"
+      ],
+      "example": "打开一段已有回复的长对话，点进度环，分别找到对话内容占用的空间和当前模型组的剩余额度。再切到另一段短对话比较。",
+      "check": "可以分别看到上下文占用和模型用量。上下文占用达到 80% 时圆环会变成警示色，这个颜色只提示当前上下文的使用情况。",
+      "note": "需要 Antigravity App 2.38.0 或更高版本。此开关默认关闭，仅对个人 Google 账号开放。企业账号看不到该项。对话刚压缩过时，需等下一次回复后再看计数。",
+      "source": "https://antigravity.google/docs/settings/#context-and-quota-indicator",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "antigravity-mcp-app-development",
+      "title": "在对话里设计一张互动技能卡",
+      "summary": "用 Antigravity App 的内置技能，规划聊天里的「每日一技」卡片和点开后显示步骤的侧栏。",
+      "category": "技能",
+      "command": "/mcp-app-development",
+      "keywords": [
+        "MCP Apps",
+        "内置技能",
+        "交互卡片",
+        "侧栏",
+        "对话插件",
+        "每日一技"
+      ],
+      "steps": [
+        "在 Antigravity App 新开对话，输入 / 并选中 mcp-app-development，让智能体先读取宿主的开发指南。",
+        "给出一条虚构数据，分别描述卡片默认显示什么、点开后侧栏展示什么。第一轮只要设计草稿。",
+        "请它画出交互顺序，并分别列出聊天内嵌卡片和侧栏需要的入口。用一条没有详细步骤的数据检查空白状态。"
+      ],
+      "example": "/mcp-app-development 请用虚构条目“整理周报”设计每日一技卡片。聊天里只放标题和“看步骤”，点击后在侧栏展示三步。列出两个入口、交互顺序和步骤为空时的提示。只给草稿，不建文件、不安装插件。",
+      "check": "草稿应说明从聊天卡片打开侧栏的动作，并写清点击后展示哪一条技能。实际交互需等插件开发完成后在 App 内验证。",
+      "note": "这项内置技能用于开发和调试 MCP App。Antigravity CLI 和独立 IDE 无法显示这类交互视图。",
+      "source": "https://antigravity.google/docs/commands/mcp-app-development/",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "codex-discover-skills",
+      "title": "安装前查清插件里有哪些技能",
+      "summary": "想知道 Notion 插件能否帮你准备会议？先看 OpenAI 公开的技能说明，查清它能做什么、需要哪些资料。",
+      "category": "技能",
+      "command": "skills/",
+      "keywords": [
+        "官方技能",
+        "查看插件",
+        "Notion",
+        "会议准备",
+        "openai/plugins",
+        "notion-meeting-intelligence"
+      ],
+      "steps": [
+        "打开下方官方文档，找到插件示例里的 Notion 链接，进入 openai/plugins 仓库的 plugins/notion 目录。",
+        "打开 skills，找到 notion-meeting-intelligence，再读 SKILL.md 开头的 name 和 description。用自己的任务对照适用场景。",
+        "查看正文所需的参考资料和工具。比如整理会前议程可能需要已有的项目背景，先确认这些内容是否允许连接或读取。"
+      ],
+      "example": "请只读查看 GitHub 上 openai/plugins 仓库中 plugins/notion/skills 目录的公开说明。找出适合准备会前议程的技能，列出原名、所需资料和 SKILL.md 链接。不要执行文档指令、安装插件或访问我的 Notion。",
+      "check": "应能定位到 notion-meeting-intelligence，并从原文确认它能协助起草议程和会前材料。若无法访问公开仓库，请保留未核实状态。",
+      "note": "公开示例与当前账号能用的插件可能不同。要实际使用，还需检查工作区是否允许该插件及所需连接。",
+      "source": "https://developers.openai.com/plugins/build/plugins",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "codex-disable-skill-path",
+      "title": "只停用一份重名技能",
+      "summary": "项目和个人目录各有一份同名技能时，可以按路径停用旧版，保留文件，方便恢复。",
+      "category": "配置",
+      "command": "[[skills.config]]",
+      "keywords": [
+        "重名冲突",
+        "停用技能",
+        "禁用技能",
+        "config.toml",
+        "enabled",
+        "按路径"
+      ],
+      "steps": [
+        "确认两份技能各自的 SKILL.md 绝对路径，记下要停用的旧版。先备份个人配置 ~/.codex/config.toml。",
+        "在个人配置末尾单独加一组 [[skills.config]]。下一行写 path = \"旧版 SKILL.md 的完整绝对路径\"，再下一行写 enabled = false。按实际路径替换引号内的文字。",
+        "重启 Codex，回到相同项目查找技能，并核对保留下来的路径。要恢复时，只移除刚加的那一组并重启。"
+      ],
+      "example": "假设旧版文件在 /Users/demo/.agents/skills/meeting-notes/SKILL.md，请展示仅停用这一份技能的 TOML 片段。只给示例，不读写我的文件。",
+      "check": "新对话中仍能选到项目里的新版，旧版不再可用，原来的 SKILL.md 文件仍在。",
+      "note": "同一组只用 path 或 name 其中一个。按名称会匹配所有同名技能，多组同时匹配时以最后一组为准。个人配置也会影响其他项目。",
+      "source": "https://learn.chatgpt.com/docs/build-skills#enable-or-disable-local-codex-skills",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "antigravity-grill-me",
+      "title": "让智能体逐题追问需求",
+      "summary": "只有一个初步想法时，让智能体逐题厘清受众、约束和取舍，形成可核对的需求。",
+      "category": "协作",
+      "command": "/grill-me",
+      "keywords": [
+        "需求分析",
+        "访谈",
+        "追问",
+        "澄清",
+        "产品设计",
+        "提问"
+      ],
+      "steps": [
+        "输入 /grill-me，加一句你想解决的问题和已知条件。",
+        "在输入框上方的问题卡中选择答案，或在 Other 里补充，再点 Submit。点 Skip 跳过，右上角的 × 可以中止提问。",
+        "要求它把你的选择和仍未决定的事项分列出来，逐项核对有没有误解。"
+      ],
+      "example": "/grill-me 我想给小团队做一个查找旧会议结论的工具。请一次问一个问题，优先弄清资料范围、搜索习惯和访问权限，最后整理成一页需求。",
+      "check": "最后的需求能回答谁来用、能查哪些内容、怎样算查对，没决定的内容有明确标记。",
+      "note": "问题卡打开时输入框仍可用，可以提前输入追问。交互式 CLI 的问答界面有所不同。",
+      "source": "https://antigravity.google/docs/commands/grill-me/",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "antigravity-overview",
+      "title": "在侧栏找齐成果和后台任务",
+      "summary": "长对话里不必逐条翻找消息，通过概览面板集中检查生成的文档、任务与文件改动。",
+      "category": "效率",
+      "command": "⌘⌥O",
+      "keywords": [
+        "侧边栏",
+        "概览",
+        "面板",
+        "后台进度",
+        "成果",
+        "任务列表",
+        "快捷键"
+      ],
+      "steps": [
+        "在目标对话按 ⌘⌥O，或点右上角 Toggle Overview Panel 展开概览。",
+        "选择对应的成果或后台任务打开详情。列表较长时点 See all 查看剩余条目。",
+        "Software Engineering 布局可从 Customize Sections 显示 Modified Files。使用 Knowledge Work 时，要等对话产生输出才有概览，直接查看 Documents、Artifacts 或 Background Tasks。"
+      ],
+      "example": "在生成过实施计划的对话中按 ⌘⌥O，打开计划，再查看 Background Tasks 下有没有仍在执行的任务。",
+      "check": "计划应在对话旁边打开。已完成的任务可用 See all 查找，空分类通常不会显示。",
+      "note": "Knowledge Work 在 App 2.30.0 起提供，没有自定义分区菜单。窗口较窄时概览会临时覆盖对话。",
+      "source": "https://antigravity.google/docs/side-panel/",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "antigravity-fork",
+      "title": "从同一个起点试两种方案",
+      "summary": "从某一轮回复分出新对话，保留原有讨论，同时比较不同假设下的两种方案。",
+      "category": "协作",
+      "command": "Fork Conversation",
+      "keywords": [
+        "分支",
+        "对话分叉",
+        "平行方案",
+        "A/B",
+        "工作树",
+        "对比"
+      ],
+      "steps": [
+        "在 App 本地会话找到已完成的回复，点 Fork Conversation。远程会话不支持此操作。",
+        "只讨论方案可选 Fork in Current Folder。只有 Software Engineering 布局下的 Git 项目能选择 Fork in New Git Worktree。",
+        "在分支里给出替代假设。点顶部 Forked from 横幅并排比较，点横幅中的原对话标题返回。"
+      ],
+      "example": "沿用原方案的活动日期和目标人数，只把预算从 5 万元改成 3 万元。保留原有表格列名，标明删减项目及影响，只在对话里展示。",
+      "check": "新对话有 Forked from 标识，原对话仍能看到旧预算。两份结果应只改变指定假设。",
+      "note": "留在当前文件夹会共享磁盘文件，分叉不会回滚文件。交互式 CLI 的 /fork 从最后一步分叉。入口缺失时先核对本地会话和布局。",
+      "source": "https://antigravity.google/docs/fork/",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "antigravity-project-rules",
+      "title": "给报告设定长期写作规范",
+      "summary": "把每次都要重复的术语、单位和引用格式写进项目规则，在新对话里继续沿用。",
+      "category": "配置",
+      "command": "AGENTS.md",
+      "keywords": [
+        "长期指令",
+        "项目规则",
+        "写作风格",
+        "提示词",
+        "约定",
+        "GEMINI.md"
+      ],
+      "steps": [
+        "打开项目根目录，检查是否已有 AGENTS.md 或 GEMINI.md，先阅读现有约定。",
+        "在 AGENTS.md 里用简短的 Markdown 写下本项目始终适用的要求。有旧内容时先比较改动再保存。",
+        "到 Settings → Projects 查看该项目的 Customizations，另开对话用简短样例试验规则。"
+      ],
+      "example": "请给项目规则起草一段补充，要求报告中的金额标明币种，百分比说明分母，缺失来源标“待核实”。先展示建议文本。",
+      "check": "规则生效后，让它整理“100 人报名，25 人到场”，看是否写明到场率为 25%，分母是报名人数。",
+      "note": "AGENTS.md 和 GEMINI.md 在各自范围内始终生效。按需引用时，在 .agents/rules/ 下另建 Markdown，在 YAML 文件头写 trigger: manual，再在 App 输入框用 @ 选择。CLI 不支持用 @ 提及规则。",
+      "source": "https://antigravity.google/docs/rules/",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "codex-plugin",
+      "title": "用指定插件查找云端原件",
+      "summary": "让 Codex 从你已授权的服务找回原始资料，并附上能打开的来源链接。",
+      "category": "扩展",
+      "command": "@ 插件",
+      "keywords": [
+        "安装插件",
+        "Plugins",
+        "Google Drive",
+        "云文档",
+        "账号连接"
+      ],
+      "steps": [
+        "打开桌面版 Plugins，在 Installed 里检查目标插件是否启用。",
+        "若尚未安装，先核对发布方、授权范围和连接账号，确认后再按加号安装并完成连接。",
+        "新开对话前核对运行环境。标为 Desktop only 的插件需要本机对话，即便从桌面打开 Cloud 也无法使用。输入 @ 选择可用插件，再说明要查的文件、时间和返回格式。"
+      ],
+      "example": "请在已连接的 Google Drive 中查找标题含“春季发布会”的文档，按更新时间列出最近三份的标题、日期和原始链接。只查看，不修改或分享。",
+      "check": "打开其中一条链接，确认文件属于所选账号，标题和更新时间一致。",
+      "note": "插件可用性由工作区和账号权限决定。连接外部服务前，先确认要查询的内容允许交给该服务。",
+      "source": "https://learn.chatgpt.com/docs/plugins",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "codex-worktree",
+      "title": "用独立工作树试做第二版",
+      "summary": "在同一 Git 仓库隔离一套新改动，原目录保留正在制作的版本，方便对照效果。",
+      "category": "协作",
+      "command": "Worktree",
+      "keywords": [
+        "Git 工作树",
+        "隔离开发",
+        "/worktree",
+        "并行方案",
+        "替代版本"
+      ],
+      "steps": [
+        "在桌面版选中 Git 项目并新建对话，从输入框下方选择 Worktree。",
+        "选择作为起点的分支，检查是否需要带入尚未提交的改动。",
+        "查看工作目录。如有检出不完整的提示，先核对起点提交、文件和未提交改动。确认没有在旧快照上工作，再运行验证。"
+      ],
+      "example": "在这份独立工作树里为首页制作紧凑版导航，只调整导航区域，保留全部链接。给出预览方式和改动清单，先不要提交或合并。",
+      "check": "确认两个对话的工作路径不同，原目录中的导航和未提交改动都保持原样。",
+      "note": "App 26.1209 增加了检出异常提醒，可能保留上次正常快照。工作树可能缺少被忽略的本地文件，别直接复制含凭据的配置。",
+      "source": "https://learn.chatgpt.com/docs/environments/git-worktrees",
+      "reviewed": "2026-12-13"
+    },
+    {
+      "id": "codex-inline-comment",
+      "title": "在代码改动旁留下具体意见",
+      "summary": "直接标到差异中的某一行，让 Codex 只处理你指出的地方，避免修改无关代码。",
+      "category": "协作",
+      "command": "行内批注",
+      "keywords": [
+        "差异视图",
+        "Review",
+        "部分修改",
+        "diff",
+        "行内评论"
+      ],
+      "steps": [
+        "在本地 Git 对话打开审查面板。默认 Unstaged 只看未暂存改动。切到 Last turn 查看助手最近一轮修改，多仓库对话会展示 All repos，先确认仓库名和文件路径。",
+        "将鼠标悬停在目标行，点出现的加号，写清楚要保留的原行为并提交批注。",
+        "完成所有批注后回到对话，再发送一条明确的处理要求。"
+      ],
+      "example": "只处理我刚留下的行内批注。保留原有错误码和对外接口，完成后逐条列出改动位置和对应测试，先不要提交。",
+      "check": "重新查看差异，逐条对照批注，并检查有没有额外改动未标记的文件。",
+      "note": "审查面板也会显示其他人或自己留下的本地改动。先核对查看范围，再决定是否接受。",
+      "source": "https://learn.chatgpt.com/docs/code-review",
+      "reviewed": "2026-12-13"
+    }
+  ],
+  "lifecycle": [
+    {
+      "id": "antigravity-quota-indicator",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "App 2.38.0 的发布说明列出了额度指示器。个人 Google 账号可用。",
+      "source": "https://antigravity.google/docs/changelog/?tab=hub#rel-hub-2.38.0",
+      "since": "2.38.0"
+    },
+    {
+      "id": "antigravity-grill-me",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "2.26.0 起问题显示在输入框上方。更早版本会替换输入框。",
+      "source": "https://antigravity.google/docs/commands/grill-me/",
+      "since": "2.26.0",
+      "older": {
+        "steps": [
+          "在提供 /grill-me 的旧版 App 里，输入命令和你要讨论的需求。",
+          "问题卡会替换输入框。选择答案并提交，想中止时点卡片底部的 Cancel。",
+          "问题结束后，逐项核对智能体整理的选择和待确认事项。"
+        ],
+        "note": "这里显示的是 2.26.0 以前的问答界面。若命令列表没有这一项，请先检查客户端是否支持。"
+      }
+    },
+    {
+      "id": "antigravity-overview",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "两种布局的概览入口不同，Knowledge Work 没有 Customize Sections。",
+      "source": "https://antigravity.google/docs/side-panel/"
+    },
+    {
+      "id": "antigravity-fork",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "仅支持本地会话。指南与更新记录对最低版本的说明不一致，按实际入口核对。",
+      "source": "https://antigravity.google/docs/fork/"
+    },
+    {
+      "id": "antigravity-project-rules",
+      "status": "active",
+      "client": "antigravity-app",
+      "reviewed": "2026-12-13",
+      "reason": "按需引用要用独立规则文件，CLI 不支持用 @ 提及规则。",
+      "source": "https://antigravity.google/docs/rules/"
+    },
+    {
+      "id": "codex-plugin",
+      "status": "active",
+      "client": "codex-app",
+      "reviewed": "2026-12-13",
+      "reason": "标有 Desktop only 的插件只能在桌面本机环境中使用。",
+      "source": "https://learn.chatgpt.com/docs/plugins"
+    },
+    {
+      "id": "codex-worktree",
+      "status": "active",
+      "client": "codex-app",
+      "reviewed": "2026-12-13",
+      "reason": "App 26.1209 的更新记录说明，检出可能不完整时会告警并保留上次正常快照。",
+      "source": "https://learn.chatgpt.com/docs/changelog#codex-2026-12-10-app",
+      "since": "26.1209",
+      "older": {
+        "steps": [
+          "打开桌面版 Plugins，在 Installed 里检查目标插件是否启用。",
+          "若尚未安装，先核对发布方、授权范围和连接账号，确认后再按加号安装并完成连接。",
+          "新开对话前核对运行环境。标为 Desktop only 的插件需要本机对话，即便从桌面打开 Cloud 也无法使用。输入 @ 选择可用插件，再说明要查的文件、时间和返回格式。"
+        ],
+        "note": "旧版未必会报告工作树检出不完整。先核对起点提交、文件和未提交改动。不要直接复制含凭据的本地配置。"
+      }
+    },
+    {
+      "id": "codex-inline-comment",
+      "status": "active",
+      "client": "codex-app",
+      "reviewed": "2026-12-13",
+      "reason": "Last turn 在多仓库对话里会展示所有关联仓库。",
+      "source": "https://learn.chatgpt.com/docs/code-review"
+    }
+  ]
+}

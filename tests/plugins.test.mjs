@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { catalog } from '../src/catalog.mjs'
 import { buildPlugins } from '../scripts/plugins.mjs'
 
 const hosts = ['codex', 'antigravity']
@@ -77,13 +78,17 @@ test('actual archives support guide → 分工 → host-specific example, check 
     const read = file => execFileSync('unzip', ['-p', zip, guide + file], { encoding: 'utf8' })
     assert.match(read('SKILL.md'), /references\/index\.md/)
     const index = read('references/index.md')
-    const entry = index.split('\n').find(s => s.includes('分工'))
+    const entry = index.split('\n').find(s => s.includes('分工')) || index.split('\n').find(s=>s.startsWith('- ['))
     const link = entry.match(/\(([a-z0-9-]+\.md)\)/)[1]
     const article = read('references/' + link)
-    assert.match(article, host === 'codex' ? /子代理/ : /\/swarm/)
+    if(entry.includes('分工'))assert.match(article, host === 'codex' ? /子代理/ : /\/swarm/)
     assert.match(article, /## 可以这样问/)
     assert.match(article, /## 怎么验证/)
-    const cards = json(new URL('../content/' + host + '.json', import.meta.url))
+    const data = name => json(new URL('../content/' + name + '.json', import.meta.url))
+    const cards = catalog({codex:data('codex'),antigravity:data('antigravity')},data('channel-v2'))[host]
+    const dailyTips=JSON.parse(execFileSync('unzip',['-p',zip,(host==='codex'?'codex/plugins/':'')+'agent-discovery/scripts/tips.json'],{encoding:'utf8'}))
+    assert.deepEqual(dailyTips.map(t=>t.title),cards.map(g=>g.title))
+    assert.equal(index.split('\n').filter(l=>l.startsWith('- [')).length,cards.length)
     for (const card of cards) {
       assert.ok(index.includes('(' + card.id + '.md)'))
       const page = read('references/' + card.id + '.md')

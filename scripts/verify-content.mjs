@@ -3,7 +3,7 @@ import {readFileSync,mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
-import {channelUrl} from '../src/catalog.mjs'
+import {catalog,channelUrl} from '../src/catalog.mjs'
 
 const browser=await chromium.launch({channel:'chrome',headless:true})
 try {
@@ -13,8 +13,9 @@ try {
   const {bundled,repository}=seed
   const next=structuredClone(bundled)
   next.revision++
-  const first=next.entries[0]
-  const card={...first,id:first.id.split('-')[0]+'-mock-recommendation',title:'测试跨期更新用法'}
+  const candidates=Object.values(catalog(seed.groups,bundled)).flat()
+  const first=candidates.find(g=>next.lifecycle.some(r=>r.id===g.id&&!r.replacement))||candidates[0]
+  const card={...first,reviewed:next.published,id:first.id.split('-')[0]+'-mock-recommendation',title:'测试跨期更新用法'}
   next.entries.unshift(card)
   next.highlights=[card.id]
   const errors=[]
@@ -37,7 +38,7 @@ try {
   const preferred=await $('#featured h1').textContent()
   await p.reload()
   assert.equal(await $('#featured h1').textContent(),preferred)
-  const saved=$('#grid .save').first()
+  const saved=$('#grid .save[data-id=\"'+first.id+'\"]').first()
   await saved.click()
   await $('a[href="#messages"]').click()
   await $('.catalog-box').waitFor()
@@ -48,6 +49,36 @@ try {
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'内容中心溢出 '+width)
   }
   assert.equal(requests,0)
+  const profile=$('input[name="antigravity-app"]')
+  if(await profile.count()){
+    await profile.fill('bad')
+    await $('#tool-versions button[type=submit]').click()
+    await $('#version-feedback').filter({hasText:'数字版本号'}).waitFor()
+    await profile.fill('2.25.0')
+    await $('#tool-versions button[type=submit]').click()
+    await p.reload()
+    assert.equal(await profile.inputValue(),'2.25.0')
+    await p.screenshot({path:'artifacts/compatibility.png'})
+    if(bundled.revision===2){
+      assert.equal(await $('.edition-links a[href="#guide/antigravity-quota-indicator"]').count(),0)
+      await $('.review-line a[href="#guide/antigravity-quota-indicator"]').first().click()
+      await $('.compat').filter({hasText:'版本不符'}).waitFor()
+      assert.equal(await $('dialog [data-act=copy]').count(),0)
+      await p.keyboard.press('Escape')
+      await $('.edition-links a[href="#guide/antigravity-grill-me"]').click()
+      await $('.compat').filter({hasText:'旧版步骤'}).waitFor()
+      await p.keyboard.press('Escape')
+    }
+    await update('latest').click()
+    assert.equal(await profile.inputValue(),'')
+  }
+  const savedId=await saved.getAttribute('data-id')
+  const withdrawn=next.lifecycle.find(r=>r.id===savedId)
+  if(withdrawn){
+    withdrawn.status='retired'
+    withdrawn.reason='本期已停用，改用新的说明。'
+    withdrawn.replacement=card.id
+  }
   await setFile({...next,script:'foo()'})
   await $(status).filter({hasText:'无法导入'}).waitFor()
   assert.equal(await update('accept').count(),0)
@@ -80,7 +111,17 @@ try {
   assert.equal(await $('#dialogTitle').textContent(),card.title)
   await p.keyboard.press('Escape')
   await $('nav a[href="#favorites"]').click()
-  assert.equal(await $('.card').count(),1)
+  await $('#heading').filter({hasText:'我的收藏'}).waitFor()
+  if(withdrawn){
+    await $('#archived a').waitFor()
+    assert.equal(await $('.card').count(),0)
+    await $('#archived a').click()
+    await $('.compat').filter({hasText:'已下架'}).waitFor()
+    assert.equal(await $('dialog [data-act=copy]').count(),0)
+    await $('.compat a[href^="#guide/"]').click()
+    assert.equal(await $('#dialogTitle').textContent(),card.title)
+    await p.keyboard.press('Escape')
+  }else assert.equal(await $('.card').count(),1)
   await $('nav a[href="#messages"]').click()
   p.once('dialog',d=>d.accept())
   await update('restore').click()

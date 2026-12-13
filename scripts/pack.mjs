@@ -1,15 +1,17 @@
 import {readFileSync, writeFileSync, copyFileSync, mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
-import {catalog} from '../src/catalog.mjs'
+import {allCards,catalog} from '../src/catalog.mjs'
 import {parseFeed, verify} from '../src/core.mjs'
 const json = f=>JSON.parse(readFileSync(f,'utf8'))
 const {name,version}=json('package.json')
 const base=Object.fromEntries(['codex','antigravity'].map(k=>[k,json('content/'+k+'.json')]))
-const groups=catalog(base,json('content/channel-v1.json'))
+const issue=json('content/channel-v2.json')
+const groups=catalog(base,issue)
+const known=allCards(base,issue)
 const ids=verify(groups)
 const news=json('content/updates.json')
-for(const m of parseFeed(news)) if(m.guide&&!ids.has(m.guide))throw Error('消息指向未知条目')
+for(const m of parseFeed(news)) if(m.guide&&!known.has(m.guide))throw Error('消息指向未知条目')
 parseFeed(json('content/example.json'),true)
 const files = {'plugins.md':'docs/plugins.md','example.json':'content/example.json',
   'feed.json':'content/updates.json','codex-mac.zip':'release/codex-mac.zip','antigravity-mac.zip':'release/antigravity-mac.zip'}

@@ -12,13 +12,22 @@ function start() {
     node.textContent=value
     return node
   }
-  const {date,items,missing,errors}=JSON.parse($('snapshot').textContent)
+  const {date,items,missing,errors,tasks=[]}=JSON.parse($('snapshot').textContent)
   const stamp=new Date(date)
   $('date').textContent=Number.isFinite(stamp.getTime()) ? stamp.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'})+' · 北京时间' : '时间未知'
   if(errors.length){
     $('warning').hidden=false
     $('warning').append(el('strong','有 '+errors.length+' 项采集异常，已保留上次完整记录。'))
     for(const message of errors)$('warning').append(el('p',message))
+  }
+  const tasksPanel=$('tasks')
+  tasksPanel.append(el('summary','待复核教程 '+tasks.length+' 篇 · 新增或变化 '+tasks.filter(t=>t.fresh).length+' 篇'))
+  if(!tasks.length)tasksPanel.append(el('p',errors.length?'本轮数据不完整，不判断是否需要下架。':'本次没有触发自动复核的信号。'))
+  for(const task of tasks){
+    const section=el('section','')
+    section.append(el('strong',task.title),el('small','　'+task.id+' · 上次复核 '+task.reviewed))
+    for(const reason of task.reasons)section.append(el('p',reason))
+    tasksPanel.append(section)
   }
   const names={codex:'Codex',antigravity:'Antigravity'}
   const status=['新增','变化','首次收录','未变','暂未找到']
@@ -122,7 +131,7 @@ export function reviewPage(report) {
     '<title>官方线索 · 一技之长</title><style>'+style+'</style></head><body>'+
     '<header><div class="wrap"><b>'+brand+'一技之长</b><span id="date"></span></div></header>'+
     '<main class="wrap"><section class="intro"><div><h1>官方线索</h1><p>从官方目录和更新日志挑选下一篇用法。推荐前请确认适用版本、安装条件和权限。</p></div><div id="stats"></div></section>'+
-    '<section hidden id="warning"></section><section id="tools" aria-label="工具"><button data-tool="">全部</button><button data-tool="codex">Codex</button><button data-tool="antigravity">Antigravity</button></section>'+
+    '<section hidden id="warning"></section><details id="tasks"></details><section id="tools" aria-label="工具"><button data-tool="">全部</button><button data-tool="codex">Codex</button><button data-tool="antigravity">Antigravity</button></section>'+
     '<div class="bar"><input type="search" id="query" aria-label="搜索线索" placeholder="搜索技能、配置键或更新内容　⌘ K">'+
     '<select id="kind" aria-label="分类"><option value="">全部分类</option><option>技能</option><option>配置</option><option>用法</option><option>更新</option></select>'+
     '<select id="state" aria-label="变化"><option value="">全部状态</option></select><button id="clear">清除筛选</button></div>'+
@@ -132,6 +141,7 @@ export function reviewPage(report) {
 }
 
 const style=[
+  '#tasks{margin:16px 0;padding:14px 18px;background:#fff;border:1px solid #e5e5df;border-radius:14px}#tasks summary{cursor:pointer;font-weight:600}#tasks section{margin:12px 0;padding-top:10px;border-top:1px solid #eee;overflow-wrap:anywhere}#tasks p,#tasks small{font-size:13px;color:#62665b;margin-top:6px}',
   ':root{font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#222520;background:#fafaf8;--edge:#e4e5df;--muted:#686c64;--orange:#bb4619}',
   '*{box-sizing:border-box}body,h1,h2,p{margin:0}button,input,select{font:inherit;color:inherit;background:#fff;border:1px solid var(--edge);border-radius:10px;padding:9px 13px;min-width:0}button,select{cursor:pointer}button:disabled{cursor:default}button:hover:not(:disabled),select:hover,article:hover{border-color:#d8b69d}:focus-visible{outline:3px solid #eb874a;outline-offset:3px}',
   '.wrap{width:min(1130px,92%);margin:auto}header{background:white;border-bottom:1px solid var(--edge)}header .wrap,header b,.intro,#stats,#tools,.bar,.meta,.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header .wrap,.intro,.foot{justify-content:space-between}header .wrap{padding:16px 0}header b{font-size:23px;letter-spacing:1px}header svg{width:34px;height:34px}#date,footer,#result,.meta,.foot{font-size:13px;color:var(--muted)}',

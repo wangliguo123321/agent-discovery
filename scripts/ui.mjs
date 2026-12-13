@@ -1,3 +1,4 @@
+import {catalog} from '../src/catalog.mjs'
 import {chromium} from 'playwright-core'
 import {mkdirSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -16,8 +17,9 @@ try {
   await p.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.copied=value}}}))
   await p.goto(pathToFileURL(resolve('dist/index.html')).href)
   const seed=JSON.parse(await $('#seed').textContent())
-  const size=k=>new Set([...seed.groups[k],...seed.bundled.entries.filter(g=>g.id.startsWith(k+'-'))].map(g=>g.id)).size
-  assert.ok(size('codex')>=30 && size('antigravity')>=30)
+  const active=catalog(seed.groups,seed.bundled)
+  const size=k=>active[k].length
+  assert.ok(size('codex')>0 && size('antigravity')>0)
   assert.equal(await $('.card').count(),size('codex')+size('antigravity'))
   const capture = name=>p.screenshot({path:'artifacts/'+name+'.png'})
   await capture('desktop')
@@ -27,20 +29,22 @@ try {
   await $('.products [data-id=codex]').click()
   assert.equal(await $('.card').count(),size('codex'))
   await $('#cat').selectOption('浏览器')
-  assert.ok(await $('.card').count()>=2)
+  assert.equal(await $('.card').count(),active.codex.filter(g=>g.category==='浏览器').length)
   await $('[data-act=reset]').click()
-  await $('#query').fill('/learn')
-  assert.equal(await $('.card').count(),1)
-  await $('.card .save').click()
-  await $('.card h3 a').click()
+  const indexed=new Map(Object.values(active).flat().map(g=>[g.id,g]))
+  const [start,other]=seed.pairs.find(([a,b])=>indexed.has(a)&&indexed.has(b))||[active.antigravity[0].id]
+  const selected=indexed.get(start)
+  await $('#query').fill(selected.command==='/learn'?'/learn':selected.title)
+  const article=$('.card').filter({has:$('a[href="#guide/'+start+'"]')})
+  await article.locator('.save').click()
+  await article.locator('h3 a').click()
   await $('#dialogTitle').waitFor()
   await capture('detail')
   await $('[data-act=copy]').click()
   await p.waitForFunction(()=>document.querySelector('[data-act=copy]').textContent==='已复制')
-  assert.match(await p.evaluate(()=>window.copied),/^\/learn/)
+  assert.equal(await p.evaluate(()=>window.copied),selected.example)
   await $('[data-act=learn]').click()
-  await $('.compare a').click()
-  assert.ok(p.url().endsWith('codex-skill-creator'))
+  if(other){await $('.compare a').click();assert.ok(p.url().endsWith(other))}
   await p.keyboard.press('Escape')
   await $('dialog').waitFor({state:'hidden'})
   await $('a[href="#favorites"]').click()

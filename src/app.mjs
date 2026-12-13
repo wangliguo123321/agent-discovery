@@ -67,10 +67,13 @@ function showCards(){
   $('#total').textContent=results.length
   $('#meta').innerHTML=(query.value.trim()||app!=='all'||cat!=='全部'||mastery!=='all')?
     `<span>找到 ${results.length} 个用法</span><button data-act="reset">清除筛选 ${ui('x')}</button>`:''
+  const retained=page==='favorites'?channel.view().hidden.filter(id=>fav.has(id)):[]
   const noFav=page==='favorites'&&!fav.size
+  $('#archived').innerHTML=retained.length?`<p>另有 ${retained.length} 条收藏暂不适用，已保留学习记录。</p>${retained.map(id=>`<a class="textlink" href="#guide/${id}">${esc(channel.view().all.get(id).title)} ↗</a>`).join('')}`:''
   $('#grid').innerHTML=results.map(card).join('') ||
+    (retained.length && !query.value && app==='all' && cat==='全部' && mastery==='all' ? '' :
     `<div class="empty">${ui(noFav?'bookmark':'search')}<h3>${noFav?'还没有收藏':'没有找到匹配的用法'}</h3><p>${noFav?'点技能卡片右上角的书签，就能在这里找到它。':'试试「侧聊」「并行」或「/learn」，也可以清除筛选。'}</p>
-    ${noFav?'<a href="#explore" class="black">去发现技能</a>':'<button data-act="reset" class="black">显示全部</button>'}</div>`
+    ${noFav?'<a href="#explore" class="black">去发现技能</a>':'<button data-act="reset" class="black">显示全部</button>'}</div>`)
 }
 function top(title){
   return `<div class="paneltop"><b>${title}</b><button data-act="close" class="close" aria-label="关闭">${ui('x')}</button></div>`
@@ -96,6 +99,7 @@ function detail(g){
     <div class="inside"><div class="detailtitle"><h2 id="dialogTitle">${esc(g.title)}</h2>${bookmark(g)}</div>
     <p class="lead">${esc(g.summary)}</p>
     ${cmd(g)}
+    ${channel.view().note(g.id)}
     <h3>操作步骤</h3><ol>${g.steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol>
     <div class="example"><div><b>试一试</b><button data-act="copy">${ui('copy')}复制示例</button></div><p>${esc(g.example)}</p></div>
     <h3>如何确认生效</h3><p>${esc(g.check)}</p>
@@ -141,9 +145,10 @@ function rebuild(){
   byId=new Map(list.map(g=>[g.id,g]))
   lookup=searchIndex(list)
   const issue=channel.current
+  const featured=issue.highlights.filter(id=>byId.has(id))
   updates=issue===bundled?originalNews:[{
     id:'catalog-'+issue.revision,from:'一技之长',kind:'技能内容',title:issue.title,
-    text:'第 '+issue.revision+' 期已同步，本期精选 '+issue.highlights.length+' 个用法。',guide:issue.highlights[0],date:issue.published+'T12:00:00'
+    text:'第 '+issue.revision+' 期已同步，本期精选 '+featured.length+' 个适用的用法。',guide:featured[0],date:issue.published+'T12:00:00'
   },...originalNews]
 }
 const channel=startCatalog({base,bundled,repo:repository,esc,refresh:messages,changed:()=>{
@@ -190,6 +195,15 @@ $('#importFeed').onchange=async e=>{
 function route(){
   const target=location.hash.slice(1)
   const id=target.startsWith('guide/')?target.slice(6):null
+  if(id && !byId.has(id) && channel.view().all.has(id)){
+    if(!$('#grid').children.length)render()
+    current={id}
+    const label=esc(channel.view().all.get(id).title)
+    openPanel(`${top('此用法当前不推荐')}<div class="inside"><h2 id="dialogTitle">${label}</h2>
+      ${channel.view().note(id)}<p>收藏和掌握记录仍保留。请到消息中心核对版本和本期变化。</p>
+      <a class="textlink" href="#messages">查看适用版本 →</a></div>`)
+    return
+  }
   if(id&&byId.has(id)){
     if(!$('#grid').children.length) render()
     detail(byId.get(id)); return
