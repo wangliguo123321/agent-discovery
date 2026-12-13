@@ -41,7 +41,7 @@ if(pageMode){
   for(const name of [...files,'SHA256SUMS'])assert.equal(digest(readFileSync(folder+'/'+name)),live.digests[name],name+' 与正式附件摘要不符')
   assert.equal(readFileSync(folder+'/SHA256SUMS','utf8'),checksums)
 }
-const siteNames=['index.html','plugins.md','example.json','feed.json',codex,antigravity,'llms.txt']
+const siteNames=['index.html','plugins.md','example.json','feed.json',codex,antigravity,'llms.txt','START.md','yiji-mac.zip']
 assert.deepEqual(unzip(mac,'-Z1','ZIP').toString().trim().split('\n').sort(),[...siteNames,'SHA256SUMS'].sort())
 const site=Object.fromEntries(siteNames.map(name=>[name,entry(mac,name)]))
 site.SHA256SUMS=entry(mac,'SHA256SUMS')

@@ -8,12 +8,16 @@ import pkg from '../../package.json'
 import brand from '../brand.svg?raw'
 import flight from '../flight.svg?raw'
 import feedbackStyle from '../feedback.css?raw'
+import {instructions} from '../handoff-text.mjs'
+import starters from '../../content/starters.json'
+import welcomeStyle from '../start.css?raw'
 import style from '../style.css?raw'
 import codex from '../../content/codex.json'
 import antigravity from '../../content/antigravity.json'
 import news from '../../content/updates.json'
 import pairs from "../../content/pairs.json"
 
+const common=instructions(readFileSync('.agents/skills/yiji/SKILL.md','utf8'))
 const {version} = pkg
 const repository = process.env.AGENT_DISCOVERY_REPOSITORY || ''
 if (repository && !validRepo(repository)) throw Error('非法发布仓库名')
@@ -22,13 +26,13 @@ catalog(groups,bundled)
 const names = ('arrow-up-right arrow-right chevron-left chevron-right bookmark bookmark-check download search check circle-check x ' +
   'inbox sparkles book-open copy external-link sliders-horizontal bell plus upload mail-open command keyboard ' +
   'wand-sparkles zap users mouse-pointer-2 settings clock blocks square-terminal panels-top-left ' +
-  'list-filter cloud-off monitor-cog puzzle link package info trash-2').split(' ')
+  'list-filter cloud-off monitor-cog puzzle link package info trash-2 messages-square file-text list-checks columns-2 chart-no-axes-combined bug').split(' ')
 const icons = names.map(name=>{
   const svg=readFileSync('node_modules/lucide-static/icons/'+name+'.svg','utf8')
   return '<symbol id="i-'+name+'" viewBox="0 0 24 24">'+svg.split(/<svg[^>]+>/)[1].split('</svg>')[0]+'</symbol>'
 }).join('')
 const script=buildSync({entryPoints:['src/app.mjs'], minify:true, bundle:true, write:false,target:'es2021',platform:'browser',legalComments:'inline'}).outputFiles[0].text
-const data=JSON.stringify({groups,bundled,news,pairs,version,repository}).replaceAll('<','\\u003c')
+const data=JSON.stringify({groups,bundled,news,pairs,version,repository,common,starters}).replaceAll('<','\\u003c')
 const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFileSync('node_modules/'+fn,'utf8')).join('\n')
 ---
 <!doctype html>
@@ -40,21 +44,23 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
     <meta name="referrer" content="no-referrer"/>
     <title>一技之长 · AI 技能手册</title>
     <link rel="icon" href={'data:image/svg+xml,'+encodeURIComponent(brand)}/>
-    <style is:inline set:html={style+'\n'+feedbackStyle}></style>
+    <style is:inline set:html={style+'\n'+feedbackStyle+'\n'+welcomeStyle}></style>
   </head>
   <body>
     <svg aria-hidden="true" width="0" height="0" class="sprites" set:html={icons}></svg>
     <header><div class="wrap mast">
-      <a href="#explore" class="brand" aria-label="一技之长，回到发现"><Fragment set:html={brand}/>一技之长</a>
+      <a href="#start" class="brand" aria-label="一技之长，回到开始使用"><Fragment set:html={brand}/>一技之长</a>
       <nav aria-label="主导航">
-        <a href="#explore">发现技能</a>
+        <a href="#explore">技能手册</a>
         <a href="#favorites">我的收藏</a>
         <a href="#messages">消息中心<span id="dot" hidden></span></a>
         <a href="#feedback">问题反馈</a>
       </nav>
-      <button id="install" class="black"><svg class="i"><use href="#i-download"/></svg>安装插件</button>
+      <a href="#start" id="back-start">开始使用</a>
+      <button id="install" class="black"><svg class="i"><use href="#i-download"/></svg>更多插件</button>
     </div></header>
     <main class="wrap">
+      <section id="welcome" hidden></section>
       <div id="interests" role="group" aria-label="推荐用途"></div>
       <div id="hero">
         <div id="illustration" set:html={flight}></div>
@@ -76,7 +82,7 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
       </section>
       <section id="feedback" hidden></section>
       <section id="inbox" hidden></section>
-      <noscript>请打开 JavaScript，或直接在下载包中阅读 Markdown 手册。</noscript>
+      <noscript>请将下载包中的 START.md 发给 Codex 或 Antigravity，说“帮我装好一技之长，试一份周报”。</noscript>
     </main>
     <footer class="wrap"><span>一技之长 <small>v{version}</small></span><span>收藏和学习进度仅保存在当前浏览器</span>
       <button data-act="about">关于与许可</button></footer>

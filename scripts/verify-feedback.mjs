@@ -16,7 +16,7 @@ try{
   await p.route(/^https?:/,route=>{errors.push(route.request().url());return route.abort()})
   await p.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.copied=s}}}))
   p.setDefaultTimeout(5000)
-  await p.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await p.goto(pathToFileURL(resolve('dist/index.html')).href+'#explore')
   const seed=JSON.parse(await $('#seed').textContent())
   const cards=Object.values(catalog(seed.groups,seed.bundled)).flat()
   const ids=dailyPool(cards,'投资研究').map(g=>g.id)

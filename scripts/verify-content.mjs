@@ -33,7 +33,7 @@ try {
   const status='.catalog-box [role=status]'
   const update=act=>$('[data-content='+act+']')
   const hasNext=()=>p.getByRole('link',{name:/测试跨期更新用法/}).first().waitFor()
-  await p.goto(pathToFileURL(path).href)
+  await p.goto(pathToFileURL(path).href+'#explore')
   await $('.cycle button').last().click()
   const preferred=await $('#featured h1').textContent()
   await p.reload()

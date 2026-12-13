@@ -1,3 +1,4 @@
+import {packHandoff} from './handoff.mjs'
 import {readFileSync, writeFileSync, copyFileSync, mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
@@ -23,7 +24,8 @@ for(const [k,entries] of Object.entries(groups)){
   llms.push('')
 }
 writeFileSync('dist/llms.txt',llms.join('\n'))
-const list=['index.html',...Object.keys(files),'llms.txt']
+packHandoff('dist')
+const list=['index.html',...Object.keys(files),'llms.txt','START.md','yiji-mac.zip']
 const html=readFileSync('dist/index.html','utf8')
 const bundle=Object.fromEntries(list.slice(1).map(f=>[f,readFileSync('dist/'+f,'base64')]))
 const block='<script id="offlineFiles" type="application/json">'+JSON.stringify(bundle)+'</script>'

@@ -1,10 +1,11 @@
+import {startWelcome} from './start.mjs'
 import {product, products, categories, pickDaily, parseFeed, searchIndex} from './core.mjs'
 import {topics,topicsFor,dailyPool} from './topics.mjs'
 import {startFeedback} from './feedback.mjs'
 import {startCatalog} from './catalog-view.mjs'
 import {startUpdates} from './update-view.mjs'
 const $ = (s) => document.querySelector(s)
-const {groups:base,bundled,news,pairs,repository,version}=JSON.parse($('#seed').textContent)
+const {groups:base,bundled,news,pairs,repository,version,common,starters}=JSON.parse($('#seed').textContent)
 let groups,byId,lookup,updates
 const panel=$('#panel'), query=$('#query')
 const key = 'yijizhichang.v1'
@@ -224,18 +225,23 @@ function route(){
     detail(byId.get(id)); return
   }
   closePanel()
-  const next=['favorites','messages','feedback'].includes(target)?target:'explore'
+  const next=!target||target==='start'?'start':['favorites','messages','feedback'].includes(target)?target:'explore'
   if(next!==page){page=next; reset();window.scrollTo(0,0)}
   if(id) toast('未找到该条目，已返回手册')
   render()
 }
 function render(){
-  document.title='一技之长 · AI 技能手册'
+  const starting=page==='start'
+  document.title=starting?'一技之长 · 开始使用':'一技之长 · AI 技能手册'
+  document.body.classList.toggle('starting',starting)
+  $('#welcome').hidden=!starting
+  $('#install').hidden=starting
+  $('#back-start').hidden=starting
   $('#hero').hidden=page!=='explore'
   $('#inbox').hidden=page!=='messages'
   $('#interests').hidden=page!=='explore'
   $('#feedback').hidden=page!=='feedback'
-  $('#shelf').hidden=page==='messages'||page==='feedback'
+  $('#shelf').hidden=starting||page==='messages'||page==='feedback'
   document.querySelectorAll('nav a').forEach(a=>{
     if(a.hash==='#'+page)a.setAttribute('aria-current','page')
     else a.removeAttribute('aria-current')
@@ -329,12 +335,13 @@ document.addEventListener('keydown',e=>{
   if(panel.open||e.isComposing||e.target.isContentEditable||e.target.tagName==='TEXTAREA')return
   if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&!['INPUT','SELECT'].includes(document.activeElement.tagName))){
     e.preventDefault()
-    if(page==='messages'||page==='feedback'){history.pushState(null,'','#explore');route()}
+    if(page==='start'||page==='messages'||page==='feedback'){history.pushState(null,'','#explore');route()}
     query.focus();query.select()
   }
 })
 window.addEventListener('hashchange',route)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){feature(); versions.checkIfDue();channel.checkIfDue()}})
+startWelcome({common,starters,ui,esc,openPanel,top,productMark})
 route()
 versions.checkIfDue()
 channel.checkIfDue()

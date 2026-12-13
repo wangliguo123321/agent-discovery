@@ -35,6 +35,7 @@ jobs:
         run: node scripts/verify-updates.mjs
       - run: node scripts/verify-content.mjs
       - run: node scripts/verify-feedback.mjs
+      - run: node scripts/verify-welcome.mjs
       - run: npm run release:check
       - if: github.ref_type == 'tag'
         run: node scripts/rehearse-release.mjs
