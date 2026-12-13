@@ -1,0 +1,107 @@
+.filter-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 18px;padding:16px 20px;margin:19px 0 20px;border:1px solid var(--edge);border-radius:16px;background:#fff}
+.filter-box #controls{display:contents}
+.filter-box .products{grid-column:1;grid-row:1}
+.filter-box .selectors{grid-column:2;grid-row:1;gap:19px}
+.filter-box #interests{grid-column:1/-1;grid-row:2;margin:0;gap:7px}
+.filter-box .products,.filter-box #interests{align-items:center;gap:8px}
+.filter-box .products b,.filter-box #interests b{display:block;margin:0 11px 0 0;color:#67695f;font-size:13px;font-weight:560;white-space:nowrap}
+.filter-box #interests button{font-weight:500;min-height:35px;padding:5px 15px}
+.filter-box #interests button:hover{background:var(--soft)}
+.filter-box #interests button[aria-pressed=true]{font-weight:650}
+.filter-box .selectors label:has(:checked:not([value=all],[value="全部"])){color:#a13914}
+.filter-box:has(#interests[hidden]){row-gap:0}
+#featured .desc{font-weight:600}
+#featured p{line-height:1.72}
+#panel:has(.lesson){width:min(740px,94vw)}
+.lesson .guide-entry{display:flex;gap:12px;align-items:center;margin-bottom:14px;color:#7a796e;font-size:13px}
+.lesson .guide-entry code{font-size:17px;font-weight:620;padding:5px 10px;color:#a33810;background:var(--soft)}
+.lesson .lead{color:#43463e;font-size:16px}
+.lesson h3{font-size:17px}
+.lesson .scenario{margin-bottom:13px}
+.access{display:flex;gap:14px;font-size:14px;color:#53584d;border:1px solid #e3e5df;border-radius:12px;padding:13px 16px;line-height:1.75;background:#f9faf7}
+.access b{flex-shrink:0;color:#393f35}
+.lesson ol li strong{display:block;color:var(--ink);font-weight:650;margin-bottom:2px}
+.lesson ol li+li{margin-top:18px}
+.lesson .example{margin-top:22px}
+.lesson .example summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:14px;font-weight:630}
+.lesson .example summary::-webkit-details-marker{display:none}
+.lesson .example summary span{font-weight:400;color:var(--muted);font-size:13px}
+.lesson .example summary .i{margin-left:auto}
+.lesson .example[open] summary .i{transform:rotate(90deg)}
+.options-guide h3{margin-bottom:13px}
+.options-guide>a,.options-guide>div{display:grid;grid-template-columns:142px 1fr 16px;gap:10px;align-items:center;padding:12px 10px;font-size:14px;border-top:1px solid #eee;color:#4c5148}
+.options-guide code{justify-self:start}
+.options-guide a:hover{background:#faf9f5}
+.options-guide [aria-current]{background:#fff6ec;color:#863913}
+.options-guide [aria-current] code{background:transparent;color:inherit;font-weight:650}
+.options-guide .i{width:15px;color:#85867d}
+@media(max-width:965px){
+  .filter-box{grid-template-columns:1fr;gap:10px;padding:14px}
+  .filter-box .selectors{grid-column:1;grid-row:auto;border-top:1px solid #f0f0ec;padding-top:10px}
+  .filter-box #interests{display:flex;flex-wrap:wrap}
+  .filter-box #interests button{padding:5px 10px}
+  .filter-box:has(#interests[hidden]){row-gap:10px}
+}
+@media(max-width:670px){
+  .filter-box{padding:12px;margin:14px 0;gap:11px}
+  .filter-box .products,.filter-box #interests{gap:6px;flex-wrap:wrap}
+  .filter-box #interests{border-top:1px solid #f0f0ec;padding-top:10px}
+  .filter-box .products b,.filter-box #interests b{flex-basis:100%;font-size:12px;margin:0 0 1px}
+  .filter-box #interests button,.filter-box .products button{padding:4px 10px;min-height:32px}
+  .filter-box .selectors{gap:4px;flex-wrap:wrap}
+  .filter-box .selectors .i:not(.down){display:none}
+  .filter-box .selectors select{padding-right:15px;font-size:13px}
+  .access{display:block;padding:10px 12px}
+  .access b{display:block;margin-bottom:4px}
+  .lesson .lead{font-size:15px}
+  .options-guide>a,.options-guide>div{grid-template-columns:1fr 16px;gap:6px}
+  .options-guide span{grid-row:2;grid-column:1}
+  .options-guide .i{grid-row:1/3;grid-column:2}
+  .lesson .example summary{flex-wrap:wrap;gap:6px}
+  .lesson .example summary span{order:3;flex-basis:100%}
+}
+@media(max-width:406px){
+  .filter-box .products button{padding:4px 7px}
+  .filter-box .products .product{gap:4px}
+  .filter-box .products .product svg{display:none}
+  .filter-box .selectors select{font-size:12px}
+}
+@media(max-width:790px) and (min-width:671px){
+  #back-start:not([hidden]){display:inline-block;font-size:12px;margin-left:auto}
+  .mast nav{gap:10px;margin-left:16px}
+  .mast .brand{font-size:18px;gap:5px}
+  .mast .brand svg{width:27px}
+  .mast #install{margin-left:10px;font-size:12px;padding:0 10px}
+  .mast #install .i{display:none}
+}
+@media(max-width:670px){
+  #featured p{max-width:100%!important}
+  #featured .date{flex-wrap:wrap}
+  #featured .desc{flex-wrap:wrap;overflow-wrap:anywhere}
+  #featured .date b{white-space:nowrap}
+}
+@media(max-width:490px){
+  #illustration{display:none}
+  #featured h1{max-width:100%;text-wrap:balance}
+  #featured{padding:17px}
+  #featured .cta .black{gap:5px;padding:0 10px}
+  #featured .save.with-text{font-size:0;gap:0;padding:0;width:40px}
+  #featured .cycle{bottom:22px}
+}
+@media(max-width:390px){
+  .mast .brand{font-size:18px;gap:5px}
+  .mast .brand svg{width:28px;height:28px}
+  .mast #install{font-size:12px;height:32px;padding:0 10px}
+  .mast #install svg{display:none}
+  #featured .date{gap:6px;font-size:11px}
+  #featured .date b{font-size:12px}
+  #featured .date span{display:none}
+  #featured .date b svg{display:none}
+  #featured .cta .black{font-size:12px}
+}
+
+.lesson .guide-entry{flex-wrap:wrap}
+.lesson .guide-entry button{margin-left:auto;color:#a13a11;font-size:13px;padding:4px 0}
+.lesson .guide-entry button:hover{text-decoration:underline}
+.options-guide:focus{outline:none}
+.options-guide{scroll-margin-block:66px}

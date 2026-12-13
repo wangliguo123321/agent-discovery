@@ -1,3 +1,4 @@
+import {guideMarkdown} from '../src/guide.mjs'
 import {instructions} from '../src/handoff-text.mjs'
 import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -43,10 +44,15 @@ function reference(tool){
   const parts=items.map(g=>[
     '## '+g.title+' · '+g.command,
     '用途　'+topicsFor(g).join('、')+'　'+g.id,
-    ...g.steps.map((s,i)=>i+1+'. '+s),
-    '试问　'+g.example,'验证　'+g.check,'注意　'+g.note,'来源　'+g.source,
+    guideMarkdown(g)
   ].join('\n'))
-  const doc=[title,'仅供查阅。按任务搜索相应小节，操作前核对宿主、版本和授权。',...parts].join('\n\n')+'\n'
+  let line=items.length+6
+  const index=items.map((g,i)=>{
+    const row='- 第 '+line+' 行　'+g.command+' · '+g.title
+    line+=parts[i].split('\n').length+1
+    return row
+  }).join('\n')
+  const doc=[title,'先在下方索引找到入口，只读对应行到下一个二级标题。操作前核对宿主、版本和授权。',index,...parts].join('\n\n')+'\n'
   return doc
 }
 

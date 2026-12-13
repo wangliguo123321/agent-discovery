@@ -3,6 +3,13 @@
   "title": "一技之长",
   "items": [
     {
+      "id": "v0.7-capabilities",
+      "title": "第 4 期 · 哪些任务需要多个助手？",
+      "content_text": "从 /teamwork 看起，了解分阶段验收、并行分工和反复验证的区别。选「Antigravity → Agent 使用」，再把入口切到「斜杠命令」，就能集中查看命令指南。",
+      "date_published": "2026-12-13T21:20:00+08:00",
+      "_guide": "antigravity-teamwork"
+    },
+    {
       "id": "v0.5-topics-feedback",
       "title": "第 3 期 · 选一种用途，每天学一招",
       "content_text": "在「发现技能」选投资研究，用两份年报核对同一年的收入。第 3 期新增四篇用法。发现步骤有误，可在详情点「反馈这条用法」，到「问题反馈」跟进处理结果。",

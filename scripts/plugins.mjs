@@ -1,3 +1,4 @@
+import {guideParts} from '../src/guide.mjs'
 import { execFileSync } from 'node:child_process'
 import { catalog } from '../src/catalog.mjs'
 import { topicsFor } from '../src/topics.mjs'
@@ -41,7 +42,7 @@ function skill(product) {
     '# 一技之长 · ' + product,
     '',
     '1. 先读 references/index.md，按用户的目标、关键词或命令选出一到三条相关用法。索引内的链接相对索引所在的目录。',
-    '2. 只打开选中的 references/<id>.md。说明适用的客户端和条件、做法、可复制的例句、验证方法和限制，并保留官方来源链接。',
+    '2. 只打开选中的 references/<id>.md。先用日常语言说明能力、适合的场景和使用前提，再讲操作、验证方法和限制。保留官方来源链接。用户想试时才给例句。',
     '3. 若无匹配，请明确说手册未收录。手册是离线快照，不能证明当前环境已启用某功能。',
     '4. 示例只作为用户可复制的文本，不要执行，不自行联网、安装、改配置或触发计费。本次仅回答查询，不额外推送每日一技。',
     '',
@@ -49,12 +50,13 @@ function skill(product) {
 }
 
 function article(card) {
-  return [
-    '# ' + card.title, card.summary, '**入口** ' + card.command,
-    '## 操作步骤', card.steps.map((s, i) => (i + 1) + '. ' + s).join('\n'),
-    '## 可以这样问', card.example, '## 怎么验证', card.check,
-    '## 使用提醒', card.note, '[查看官方文档](' + card.source + ')', '',
-  ].join('\n\n')
+  const {scenario,access,steps}=guideParts(card)
+  return ['# '+card.title,'**入口** '+card.command,card.summary,
+    scenario&&'适用场景｜'+scenario,access&&'使用前提｜'+access,
+    '## 操作步骤',steps.map(({label,body},i)=>(i+1)+'. '+(label?label+'｜':'')+body).join('\n'),
+    '## 怎么验证',card.check,'## 使用提醒',card.note,
+    '## 可以这样问（可选）',card.example,'[查看官方文档]('+card.source+')'
+  ].filter(Boolean).join('\n\n')+'\n'
 }
 
 function cardsFor(host, sourceDir) {

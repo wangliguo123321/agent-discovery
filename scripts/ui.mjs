@@ -40,6 +40,7 @@ try {
   await article.locator('h3 a').click()
   await $('#dialogTitle').waitFor()
   await capture('detail')
+  await $('dialog .example summary').click()
   await $('[data-act=copy]').click()
   await p.waitForFunction(()=>document.querySelector('[data-act=copy]').textContent==='已复制')
   assert.equal(await p.evaluate(()=>window.copied),selected.example)

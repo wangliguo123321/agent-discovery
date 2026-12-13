@@ -6,7 +6,7 @@
 
 **内容单独按期发布。** 从 v0.4.0 开始，公开仓库 main 上的 `content/channel-v2.json` 是绑定版手册读取的内容源。合并该文件即对用户提供新版内容，复核与授权要在合并前完成。采集器只写待核实报告，不能自动合并。按[复核和退出机制](lifecycle.md)更新适用版本及下架记录。见[七个来源及操作步骤](sources.md)。
 
-**私有仓库的离线手册。** 自动云端检查默认跳过。通过本地检查后，可将未绑定仓库的 `dist/index.html` 作为 `docs/handbook.html` 随项目传给有权限的用户。用 `cmp dist/index.html docs/handbook.html` 核对同一批构建结果。手册中已嵌入插件和样例。更新离线快照时同步说明版本。独立内容更新只需要取得新版累计包。私有仓库不提供匿名更新，不在手册中放访问令牌。
+**私有仓库的离线手册。** 自动云端检查默认跳过。通过本地检查后，可将未绑定仓库的 `dist/index.html` 作为 `docs/handbook.html` 随项目传给有权限的用户。用 `cmp dist/index.html docs/handbook.html` 核对同一批构建结果。手册中已嵌入插件和样例。更新技能时请先运行 `npm run handoff`，构建后同步核对 `dist/yiji-mac.zip` 与 `docs/yiji-mac.zip` 两份项目包。更新离线快照时同步说明版本。独立内容更新只需要取得新版累计包。私有仓库不提供匿名更新，不在手册中放访问令牌。
 
 ## 1. 从用户问题到修复
 
@@ -54,6 +54,8 @@ npm run build
 npm run test:ui
 node scripts/verify-content.mjs
 node scripts/verify-feedback.mjs
+node scripts/verify-welcome.mjs
+node scripts/verify-guides.mjs
 npm run release:check
 ```
 

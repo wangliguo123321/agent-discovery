@@ -11,6 +11,7 @@ import feedbackStyle from '../feedback.css?raw'
 import {instructions} from '../handoff-text.mjs'
 import starters from '../../content/starters.json'
 import welcomeStyle from '../start.css?raw'
+import guideStyle from '../guide.css?raw'
 import style from '../style.css?raw'
 import codex from '../../content/codex.json'
 import antigravity from '../../content/antigravity.json'
@@ -44,24 +45,23 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
     <meta name="referrer" content="no-referrer"/>
     <title>一技之长 · AI 技能手册</title>
     <link rel="icon" href={'data:image/svg+xml,'+encodeURIComponent(brand)}/>
-    <style is:inline set:html={style+'\n'+feedbackStyle+'\n'+welcomeStyle}></style>
+    <style is:inline set:html={style+'\n'+feedbackStyle+'\n'+welcomeStyle+'\n'+guideStyle}></style>
   </head>
   <body>
     <svg aria-hidden="true" width="0" height="0" class="sprites" set:html={icons}></svg>
     <header><div class="wrap mast">
-      <a href="#start" class="brand" aria-label="一技之长，回到开始使用"><Fragment set:html={brand}/>一技之长</a>
+      <a href="#explore" class="brand" aria-label="一技之长，回到技能手册"><Fragment set:html={brand}/>一技之长</a>
       <nav aria-label="主导航">
         <a href="#explore">技能手册</a>
         <a href="#favorites">我的收藏</a>
         <a href="#messages">消息中心<span id="dot" hidden></span></a>
         <a href="#feedback">问题反馈</a>
       </nav>
-      <a href="#start" id="back-start">开始使用</a>
+      <a href="#start" id="back-start">配置助手</a>
       <button id="install" class="black"><svg class="i"><use href="#i-download"/></svg>更多插件</button>
     </div></header>
     <main class="wrap">
       <section id="welcome" hidden></section>
-      <div id="interests" role="group" aria-label="推荐用途"></div>
       <div id="hero">
         <div id="illustration" set:html={flight}></div>
         <div id="featured"></div>
@@ -75,7 +75,10 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
             <kbd>⌘ K</kbd>
           </label>
         </div>
-        <div id="controls"></div>
+        <div class="filter-box">
+          <div id="controls"></div>
+          <div id="interests" role="group" aria-label="推荐用途"></div>
+        </div>
         <div id="meta"></div>
         <div id="archived"></div>
         <div id="grid" aria-label="技能列表"></div>

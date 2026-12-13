@@ -21,6 +21,8 @@ try{
   const html=join(scratch,'一技之长.html')
   copyFileSync('dist/index.html',html)
   await p.goto(pathToFileURL(html).href)
+  await $('#hero').waitFor()
+  await $('#back-start').click()
   await $('#welcome').waitFor()
   const seed=JSON.parse(await $('#seed').textContent())
   const body=readFileSync('.agents/skills/yiji/SKILL.md','utf8')
@@ -67,7 +69,7 @@ try{
   }
   await $('nav a[href="#explore"]').click()
   await $('#hero').waitFor()
-  await $('.brand').click()
+  await $('#back-start').click()
   await $('#welcome').waitFor()
   await p.keyboard.press('/')
   await $('#query').waitFor()

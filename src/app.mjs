@@ -1,3 +1,4 @@
+import {guideParts,alternatives,matchesEntry,terminalOnly,isSlash} from './guide.mjs'
 import {startWelcome} from './start.mjs'
 import {product, products, categories, pickDaily, parseFeed, searchIndex} from './core.mjs'
 import {topics,topicsFor,dailyPool} from './topics.mjs'
@@ -17,7 +18,7 @@ const originalNews=parseFeed(news)
 let imported=[]
 try{if(saved.feed) imported=parseFeed(saved.feed,true)}catch{delete saved.feed}
 let topic=topics.includes(saved.dailyTopic)?saved.dailyTopic:'全部'
-let page='explore', app='all', cat='全部', mastery='all', selected=saved.dailyTool==='codex'?'codex':'antigravity', timer, returnFocus, current
+let page='explore', app='all', cat='全部', entry='all', mastery='all', selected=saved.dailyTool==='codex'?'codex':'antigravity', timer, returnFocus, current
 const icons=['wand-sparkles','zap','users','mouse-pointer-2','settings','clock','blocks']
 const esc = v=> String(v).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))
 const ui = (i,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${i}"/></svg>`
@@ -42,7 +43,6 @@ function bookmark(g,withText=false){
   return `<button class="save ${withText?'with-text':''}" data-act="save" data-id="${g.id}" aria-label="${on?'取消收藏':'收藏'} · ${esc(g.title)}" aria-pressed="${on}" title="${on?'取消收藏':'收藏'}">${ui('bookmark')}${withText?(on?'已收藏':'收藏'):''}</button>`
 }
 function feature(){
-  $('#interests').innerHTML=`<b>${ui('sliders-horizontal')} 推荐用途</b>`+['全部',...topics].map(k=>chip('topic',k,k,topic===k)).join('')
   const pool=dailyPool(groups[selected],topic)
   const d=new Date(), g=pickDaily(pool,d)
   if(!g){
@@ -51,37 +51,43 @@ function feature(){
   }
   $('#featured').innerHTML=`<div class="date"><b>${ui('sparkles')}每日一技${topic==='全部'?'':' · '+topic}</b><span></span>${d.getMonth()+1} 月 ${d.getDate()} 日　周${'日一二三四五六'[d.getDay()]}</div>
     <h1>${esc(g.title)}</h1>
-    <div class="desc">${prod(selected)}<i></i>${esc(g.command)}</div>
+    <div class="desc">${prod(selected)}<i></i>${esc(g.command)}${terminalOnly(g)?' · 仅终端':''}</div>
     <p>${esc(g.summary)}</p>
-    <div class="cta"><a class="black" href="#guide/${g.id}">查看用法 ${ui('arrow-up-right')}</a>${bookmark(g,true)}</div>
+    <div class="cta"><a class="black" href="#guide/${g.id}">了解这项能力 ${ui('arrow-up-right')}</a>${bookmark(g,true)}</div>
     <div class="cycle"><button data-act="switch" aria-label="上一条每日一技">${ui('chevron-left')}</button>
     <b>${selected==='antigravity'?1:2} <span>/ 2</span></b>
     <button data-act="switch" aria-label="下一条每日一技">${ui('chevron-right')}</button></div>`
 }
 const chip = (act,k,name,active)=>`<button data-act="${act}" data-id="${k}" aria-pressed="${active}">${name}</button>`
+function purpose(){
+  $('#interests').innerHTML='<b>推荐用途</b>'+['全部',...topics].map(k=>chip('topic',k,k==='全部'?'全部用途':k,topic===k)).join('')
+}
 function controls(){
-  $('#controls').innerHTML=`<div class="chips products">${chip('product','all','全部工具',app==='all')}${['codex','antigravity'].map(k=>chip('product',k,prod(k),k===app)).join('')}</div>
-  <div class="selectors"><label>${ui('list-filter')}<select id="cat" aria-label="分类">${['全部',...categories].map(k=>`<option value="${k}" ${cat===k?'selected':''}>${k==='全部'?'全部分类':k}</option>`).join('')}</select>${ui('chevron-right','down')}</label>
+  purpose()
+  $('#controls').innerHTML=`<div class="chips products" role="group" aria-label="适用工具"><b>适用工具</b>${chip('product','all','全部工具',app==='all')}${['codex','antigravity'].map(k=>chip('product',k,prod(k),k===app)).join('')}</div>
+  <div class="selectors">
+   <label><select id="entry" aria-label="入口类型">${[['all','全部入口'],['slash','斜杠命令'],['terminal','终端专用'],['other','其他入口']].map(([k,n])=>`<option value="${k}" ${entry===k?'selected':''}>${n}</option>`).join('')}</select>${ui('chevron-right','down')}</label>
+   <label>${ui('list-filter')}<select id="cat" aria-label="分类">${['全部',...categories].map(k=>`<option value="${k}" ${cat===k?'selected':''}>${k==='全部'?'全部分类':k}</option>`).join('')}</select>${ui('chevron-right','down')}</label>
    <label><select id="mastery" aria-label="学习进度">${[['all','全部进度'],['new','未掌握'],['done','已掌握']].map(([k,n])=>`<option value="${k}" ${mastery===k?'selected':''}>${n}</option>`).join('')}</select>${ui('chevron-right','down')}</label></div>`
 }
 function card(g){
   const i=categories.indexOf(g.category)
-  return `<article class="card">
-    <div class="row"><span class="badge c${i}">${ui(icons[i])}</span>${prod(product(g))}<span class="sep">/</span><span class="category">${g.category}</span>${bookmark(g)}</div>
+  return `<article class="card" data-guide="${g.id}">
+    <div class="row"><span class="badge c${i}">${ui(icons[i])}</span>${prod(product(g))}<span class="sep">/</span><span class="category">${terminalOnly(g)?'仅终端':g.category}</span>${bookmark(g)}</div>
     <h3><a href="#guide/${g.id}">${esc(g.title)}</a></h3>
     <p>${esc(g.summary)}</p>
     <div class="bottom">${cmd(g)}${learned.has(g.id)?`<span class="mastered">${ui('circle-check')}已掌握</span>`:''}${ui('arrow-up-right')}</div></article>`
 }
 function showCards(){
-  const results=dailyPool(lookup(query.value),page==='explore'?topic:'全部').filter(g=>(app==='all'||app===product(g))&&(cat==='全部'||cat===g.category)&&(page!=='favorites'||fav.has(g.id))&&(mastery==='all'||(mastery==='done')===learned.has(g.id)))
+  const results=dailyPool(lookup(query.value),page==='explore'?topic:'全部').filter(g=>matchesEntry(g,entry)&&(app==='all'||app===product(g))&&(cat==='全部'||cat===g.category)&&(page!=='favorites'||fav.has(g.id))&&(mastery==='all'||(mastery==='done')===learned.has(g.id)))
   $('#total').textContent=results.length
-  $('#meta').innerHTML=((page==='explore' && topic!=='全部')||query.value.trim()||app!=='all'||cat!=='全部'||mastery!=='all')?
+  $('#meta').innerHTML=((page==='explore' && topic!=='全部')||query.value.trim()||entry!=='all'||app!=='all'||cat!=='全部'||mastery!=='all')?
     `<span>找到 ${results.length} 个用法</span><button data-act="reset">清除筛选 ${ui('x')}</button>`:''
   const retained=page==='favorites'?channel.view().hidden.filter(id=>fav.has(id)):[]
   const noFav=page==='favorites'&&!fav.size
   $('#archived').innerHTML=retained.length?`<p>另有 ${retained.length} 条收藏暂不适用，已保留学习记录。</p>${retained.map(id=>`<a class="textlink" href="#guide/${id}">${esc(channel.view().all.get(id).title)} ↗</a>`).join('')}`:''
   $('#grid').innerHTML=results.map(card).join('') ||
-    (retained.length && !query.value && app==='all' && cat==='全部' && mastery==='all' ? '' :
+    (retained.length && !query.value && app==='all' && entry==='all' && cat==='全部' && mastery==='all' ? '' :
     `<div class="empty">${ui(noFav?'bookmark':'search')}<h3>${noFav?'还没有收藏':'没有找到匹配的用法'}</h3><p>${noFav?'点技能卡片右上角的书签，就能在这里找到它。':'试试「侧聊」「并行」或「/learn」，也可以清除筛选。'}</p>
     ${noFav?'<a href="#explore" class="black">去发现技能</a>':'<button data-act="reset" class="black">显示全部</button>'}</div>`)
 }
@@ -102,19 +108,33 @@ function comparison(g) {
   if(!other)return ''
   return `<section class="compare"><h3>换个工具怎么做</h3><p>${esc(p[2])}</p><a href="#guide/${other.id}">${prod(product(other))} ${esc(other.title)} ${ui('arrow-right')}</a></section>`
 }
+function compareChoices(g){
+  const group=alternatives(g,byId)
+  if(group.length<2)return ''
+  return `<section class="options-guide" tabindex="-1"><h3>相近能力怎么选</h3>${group.map(({guide,reason})=>{
+    const body=cmd(guide)+'<span>'+esc(reason)+'</span>'
+    return guide.id===g.id?`<div aria-current="true">${body}</div>`:`<a href="#guide/${guide.id}">${body}${ui('chevron-right')}</a>`
+  }).join('')}</section>`
+}
 function detail(g){
+  const {scenario,access,steps}=guideParts(g)
+  const related=compareChoices(g)
   current=g
   document.title=g.title+' · 一技之长'
-  openPanel(`${top(prod(product(g))+'<span class="sep">/</span>'+g.category)}
-    <div class="inside"><div class="detailtitle"><h2 id="dialogTitle">${esc(g.title)}</h2>${bookmark(g)}</div>
+  openPanel(`${top(prod(product(g))+'<span class="sep">/</span>'+g.category+(terminalOnly(g)?' · 仅终端':''))}
+    <div class="inside lesson"><div class="guide-entry">${cmd(g)}${isSlash(g)?'<span>斜杠命令</span>':''}${related?'<button data-act="compare-options">相近能力怎么选 ↓</button>':''}</div>
+    <div class="detailtitle"><h2 id="dialogTitle">${esc(g.title)}</h2>${bookmark(g)}</div>
     <p class="lead">${esc(g.summary)}</p>
-    ${cmd(g)}
-    <div class="guide-topics">${topicsFor(g).map(t=>`<span>${esc(t)}</span>`).join('')}<button data-act="feedback" data-id="${g.id}">反馈这条用法 ↗</button></div>
     ${channel.view().note(g.id)}
-    <h3>操作步骤</h3><ol>${g.steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol>
-    <div class="example"><div><b>试一试</b><button data-act="copy">${ui('copy')}复制示例</button></div><p>${esc(g.example)}</p></div>
-    <h3>如何确认生效</h3><p>${esc(g.check)}</p>
+    ${scenario?`<h3>什么时候用</h3><p class="scenario">${esc(scenario)}</p>`:''}
+    ${access?`<div class="access"><b>使用前提</b><span>${esc(access)}</span></div>`:''}
+    <h3>怎么用</h3><ol>${steps.map(({label,body})=>'<li>'+(label?'<strong>'+esc(label)+'</strong>':'')+esc(body)+'</li>').join('')}</ol>
+    <h3>怎么看出它生效了</h3><p>${esc(g.check)}</p>
     <aside>${ui('info')}<span>${esc(g.note)}</span></aside>
+    ${related}
+    <details class="example"><summary>看一个例子<span>可选，按自己的任务改写</span>${ui('chevron-right')}</summary>
+      <p>${esc(g.example)}</p><button data-act="copy">${ui('copy')}复制示例</button></details>
+    <div class="guide-topics">${topicsFor(g).map(t=>`<span>${esc(t)}</span>`).join('')}<button data-act="feedback" data-id="${g.id}">反馈这条用法 ↗</button></div>
     ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>${(g.reviewed||"2026-12-13").replaceAll("-",".")} 查阅文档 · 未逐项实测</span></div></div>
     <div class="actions"><button data-act="link">${ui('link')}${location.protocol==='file:'?'复制官方链接':'复制链接'}</button>
     <button class="black" data-act="learn" aria-pressed="${learned.has(g.id)}">${ui('circle-check')}${learned.has(g.id)?'已掌握 · 撤销':'标记为已掌握'}</button></div>`)
@@ -188,7 +208,7 @@ function messages(){
     <div class="feed-list">${all.map(m=>`<article class="feed ${read.has(m.id)?'read':''}">
     <div class="feedtag"><span>${esc(m.kind)}</span>${esc(m.from)}<time>${new Date(m.date).toLocaleString('zh-CN',{hour12:false})}</time></div>
     <h3>${esc(m.title)}</h3><p>${esc(m.text)}</p>
-    <div class="feed-actions">${m.guide?`<a href="#guide/${esc(m.guide)}" class="textlink">查看用法 ${ui('arrow-right')}</a>`:''}
+    <div class="feed-actions">${m.guide?`<a href="#guide/${esc(m.guide)}" class="textlink">了解这项能力 ${ui('arrow-right')}</a>`:''}
     <button data-id="${esc(m.id)}" data-act="read">${read.has(m.id)?'标为未读':'标为已读'}</button></div>
     </article>`).join('')}</div>
     <small>支持 JSON Feed 1.1 纯文本快照，每次一份，至多 100 条。浏览器只在本机保存导入内容。暂无实时连接。</small>`
@@ -225,7 +245,7 @@ function route(){
     detail(byId.get(id)); return
   }
   closePanel()
-  const next=!target||target==='start'?'start':['favorites','messages','feedback'].includes(target)?target:'explore'
+  const next=target==='start'?'start':['favorites','messages','feedback'].includes(target)?target:'explore'
   if(next!==page){page=next; reset();window.scrollTo(0,0)}
   if(id) toast('未找到该条目，已返回手册')
   render()
@@ -249,7 +269,7 @@ function render(){
   $('#heading').textContent=page==='favorites'?'我的收藏':'技能手册'
   feature();controls();showCards();messages();showFeedback()
 }
-function reset(){app='all';cat='全部';mastery='all';query.value=''}
+function reset(){app='all';entry='all';cat='全部';mastery='all';query.value=''}
 function toggle(set,v){if(!set.delete(v))set.add(v)}
 async function copy(text,b){
   try{await navigator.clipboard.writeText(text)}
@@ -290,13 +310,18 @@ document.addEventListener('click',async e=>{
     case 'close':dismiss();break
     case 'topic':
       if(id==='全部'||topics.includes(id)){
-        topic=saved.dailyTopic=id;persist();feature();showCards()
+        topic=saved.dailyTopic=id;persist();feature()
+        for(const choice of document.querySelectorAll('#interests [data-act=topic]'))choice.setAttribute('aria-pressed',String(id===choice.dataset.id))
+        showCards()
       }
       break
     case 'feedback':
       closePanel();history.replaceState(null,'','#feedback');route();feedback.focus(id);break
     case 'product':app=id;if(app!=='all'){selected=app;saved.dailyTool=selected;persist()}feature();controls();showCards();break
-    case 'switch':selected=selected==='codex'?'antigravity':'codex';saved.dailyTool=selected;persist();feature();break
+    case 'switch':
+      selected=selected==='codex'?'antigravity':'codex';saved.dailyTool=selected;persist();feature()
+      if(app!=='all'){app=selected;controls();showCards()}
+      break
     case 'reset':if(page==='explore'&&topic!=='全部'){topic=saved.dailyTopic='全部';persist();feature()}reset();controls();showCards();break
     case 'save':{
       toggle(fav,id);persist()
@@ -310,6 +335,12 @@ document.addEventListener('click',async e=>{
     case 'learn':toggle(learned,current.id);persist();showCards()
       b.setAttribute('aria-pressed',String(learned.has(current.id)))
       b.innerHTML=ui('circle-check')+(learned.has(current.id)?'已掌握 · 撤销':'标记为已掌握');break
+    case 'compare-options':{
+      const options=panel.querySelector('.options-guide')
+      options?.focus({preventScroll:true})
+      options?.scrollIntoView({block:'center'})
+      break
+    }
     case 'copy':await copy(current.example,b);break
     case 'link':await copy(location.protocol==="file:"?current.source:location.href,b);break
     case 'read':toggle(read,id);persist();messages();break
@@ -329,7 +360,7 @@ panel.onclick=e=>{if(e.target===panel&&e.clientX!==0){
   const rect=panel.getBoundingClientRect()
   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dismiss()
 }}
-$('#controls').onchange=e=>{ if(e.target.id==='cat')cat=e.target.value;else mastery=e.target.value;showCards() }
+$('#controls').onchange=e=>{ if(e.target.id==='entry')entry=e.target.value;else if(e.target.id==='cat')cat=e.target.value;else mastery=e.target.value;showCards() }
 query.oninput=showCards
 document.addEventListener('keydown',e=>{
   if(panel.open||e.isComposing||e.target.isContentEditable||e.target.tagName==='TEXTAREA')return
