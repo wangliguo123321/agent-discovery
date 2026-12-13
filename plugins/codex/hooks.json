@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${PLUGIN_ROOT}/scripts/daily.sh\" codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

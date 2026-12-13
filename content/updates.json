@@ -1,0 +1,26 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "一技之长",
+  "items": [
+    {
+      "id": "v0.1-collection",
+      "title": "首辑上线 · 两款工具的 60 个用法",
+      "content_text": "首次收录 Codex 和 Antigravity 各 30 条中文指南。搜「侧聊」看看如何在工作中临时岔开话题，或搜「保存经验」把刚做过的流程留到下次。",
+      "date_published": "2026-12-13T10:00:00+08:00"
+    },
+    {
+      "id": "v0.1-learn",
+      "title": "Antigravity · 让纠正过的操作变成技能",
+      "content_text": "新增 /learn 操作指南。先看它准备保存哪些内容，再决定是否写入项目。",
+      "date_published": "2026-12-13T09:10:00+08:00",
+      "_guide": "antigravity-learn"
+    },
+    {
+      "id": "v0.1-subagents",
+      "title": "Codex · 让子代理分头检查同一份改动",
+      "content_text": "新增并行复核示例。把功能与测试分开检查，最后让主对话汇总各自的证据。",
+      "date_published": "2026-12-13T09:00:00+08:00",
+      "_guide": "codex-subagents"
+    }
+  ]
+}

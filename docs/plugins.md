@@ -1,0 +1,44 @@
+# 一技之长 · macOS 本地插件
+
+选自己常用的工具安装即可。每份插件只带本工具的中文用法。无需额外安装 Node.js、Python 或后台服务。插件不会替你执行示例，也不会连接另一端的账号。
+
+**先检查文件，再决定是否启用。** 手册和每日建议可以分开用。请查看解压包里的 `plugin.json`、`hooks.json`、`scripts/daily.sh` 和 `scripts/suggest.js`。**Antigravity 启用插件后默认运行随附脚本。** 如只想查手册，安装前将解压目录根部的 hooks.json 移到插件目录外单独保管，再安装其余文件。Codex 可跳过 Hook 信任。也可以直接在浏览器里使用手册。设备或组织不允许脚本时请保留限制。
+
+## Codex
+
+适用于支持本地插件和 Hook 的 macOS Codex。云端编排不运行本地命令 Hook。
+
+1. 解压 `codex-mac.zip`，将整个 `codex` 目录放到固定位置。保留隐藏的 `.agents` 目录。不要单独复制插件或覆盖已有的市场配置。
+2. 在终端输入 `codex plugin marketplace add `，保留末尾空格，将整个 `codex` 文件夹拖到终端再回车。该命令只添加名为 `agent-discovery-local` 的本地市场。
+3. 重启桌面应用，在插件目录选择「一技之长 · 本地插件」，安装「一技之长」。支持插件安装命令的 CLI 也可使用 `codex plugin add agent-discovery@agent-discovery-local`，两种方法选一种。
+4. 新开本地对话，在支持的 CLI 里输入 `/hooks` 或在客户端的 Hook 审核界面查看 `UserPromptSubmit`。核对命令与脚本后再决定是否信任。未授权时仍可手动问手册。
+
+[本地市场和插件](https://developers.openai.com/plugins/build/plugins) · [Codex Hook 和信任审核](https://learn.chatgpt.com/docs/hooks)
+
+## Antigravity
+
+每日建议适用于 Antigravity App 2.38.0+ 和 CLI 1.5.22+。早期版本缺少顶层会话标识时仅提供手册。
+
+1. 解压 `antigravity-mac.zip`，确认 `agent-discovery` 目录内直接包含 `plugin.json`、`hooks.json`、`skills` 和 `scripts`。
+2. 在 Finder 按 ⌘⇧G 前往 `~/.gemini/config/plugins/`，缺少时创建该目录，放入整个 `agent-discovery` 文件夹。只想对一个项目生效时改放到该项目的 `.agents/plugins/`，不要同时放两份。若同名文件夹已存在，请先按下方更新步骤操作。
+3. 重启或刷新，在 Customizations → Installed 中确认插件已启用。查看 Hooks 里的 `agent-discovery-daily`，按宿主提示审核。若组织策略阻止加载，请联系管理员。
+
+[手动安装](https://antigravity.google/docs/plugins/) · [插件开发](https://antigravity.google/docs/build-plugins/) · [Antigravity Hook](https://antigravity.google/docs/hooks/)
+
+## 怎么确认生效
+
+- **查手册**　新开对话，输入「请用一技之长的 guide，查查怎么让多个助手分工，给我一条例句和官方出处」。如有同名技能，请在技能选择器中选 `agent-discovery` 下的 `guide`。也可直接阅读 `skills/guide/references/index.md`。
+- **每日一技**　在普通的新对话里问「帮我解释一下 Git 分支的用途」。开启 Hook 后，本机每个工具每天最多向模型提供一次建议上下文。模型可在回复末尾附上一行，也可以略过。没有弹窗，不保证展示。换会话不会再次注入。日期按 Mac 本地日历计算，从 2026-12-13 起按手册顺序循环。
+- **没看到提示**　先检查本地运行模式、插件启用状态和 Hook 审核。当天已注入时，在 `~/Library/Application Support/agent-discovery/` 的 `codex` 或 `antigravity` 子目录中能看到日期命名的空文件夹。记录的是已提交建议，不代表模型显示过。
+
+## 隐私和限制
+
+Hook 在本地读取本次事件里的用户输入和少量元数据，判断是否适合提示。它不访问聊天记录文件，不保存、复述或上传提问，不修改工作区，不自动打开文档。Hook 自己不联网、不另发模型请求。当前宿主会按原有会话设置处理消息、工具结果和建议上下文，可能增加少量上下文用量。
+
+检测到子代理标记、自动化、严格输出要求或空输入时跳过。Antigravity 只在首个模型调用且能确认顶层会话时建议。宿主未提供标记时只能依据当次输入判断，无法保证识别所有后台任务。要求机器可解析输出或完全无人值守时应禁用 Hook。脚本失败时静默跳过。只需手册时，无须降低安全策略。
+
+## 更新和卸载
+
+- **Codex**　先从插件目录移除本插件，或执行 `codex plugin remove agent-discovery@agent-discovery-local`。再用 `codex plugin marketplace remove agent-discovery-local` 注销专属市场。更新时保留旧包作备份，改用新解压目录重新安装，再次核对 Hook。
+- **Antigravity**　在 Installed 中停用插件，把手动放入的 `agent-discovery` 目录移到插件目录之外备份。更新时再放入新版，重启并审核。请勿移动其他插件、全局设置或项目配置。
+- **本地记录**　卸载默认保留日期标记。若要清除，确认已停用对应插件后，只把上述状态目录下对应工具的子目录移到废纸篓。清除后当天重新启用可能再次提示。

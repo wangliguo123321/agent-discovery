@@ -1,0 +1,18 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "妙搭通知示例（模拟）",
+  "items": [
+    {
+      "id": "example-reset-1",
+      "title": "演示 · Codex 额度重置",
+      "content_text": "这是一条模拟的重置提醒，未查询任何账号。实际接入时由已有服务判断是否发生重置，仅导出允许展示的摘要。",
+      "date_published": "2026-12-13T10:00:00+08:00"
+    },
+    {
+      "id": "example-health-1",
+      "title": "演示 · 监控服务恢复",
+      "content_text": "这是模拟的恢复事件，用于验证消息导入、阅读和去重。",
+      "date_published": "2026-12-13T09:00:00+08:00"
+    }
+  ]
+}

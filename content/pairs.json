@@ -1,0 +1,77 @@
+[
+  [
+    "antigravity-learn",
+    "codex-skill-creator",
+    "保留有效的流程。Antigravity 可先回顾最近的对话，Codex 可请技能创建器按描述起草。仅共用技能文件时仍需核实依赖。"
+  ],
+  [
+    "antigravity-swarm",
+    "codex-subagents",
+    "两端都能拆分并行任务。Antigravity 的共享消息板与 Codex 的子代理对话各有入口，额度也由各工具分别计算。"
+  ],
+  [
+    "antigravity-btw",
+    "codex-side-chat",
+    "都适合临时岔开话题。需要主任务采纳某项决定时，记得回到原对话交代。"
+  ],
+  [
+    "antigravity-browser",
+    "codex-browser",
+    "用同一个页面和移动端宽度做检查，分别保留复现步骤、预期结果和实际截图。"
+  ],
+  [
+    "antigravity-automation",
+    "codex-scheduled-report",
+    "给周期性报告约定信息来源、时区和输出位置。换用工具时要重新确认运行环境与权限。"
+  ],
+  [
+    "antigravity-schedule",
+    "codex-scheduled-followup",
+    "在当前任务里安排稍后跟进。两端的生命周期不同，切换工具时要重新确认停止条件。"
+  ],
+  [
+    "antigravity-project-skill",
+    "codex-skill-scope",
+    "两款工具都能读取项目里的 .agents/skills/。检查脚本、外部连接和权限后，再用同一份样例对照验证。"
+  ],
+  [
+    "antigravity-plan",
+    "codex-plan",
+    "先对齐工作范围和验收方式，再决定是否执行。"
+  ],
+  [
+    "antigravity-project-rules",
+    "codex-project-rules",
+    "两端可以把项目规范写入 AGENTS.md。确认文件范围，避免把个人习惯提交给整个团队。"
+  ],
+  [
+    "antigravity-mcp",
+    "codex-mcp",
+    "可以连接同一项外部服务。配置入口和授权各自独立，连接前先核对需要的权限。"
+  ],
+  [
+    "antigravity-marketplace",
+    "codex-plugin",
+    "安装前先了解提供方、技能、连接器和脚本。两个市场的可用插件可能不同。"
+  ],
+  [
+    "antigravity-compact",
+    "codex-compact",
+    "长对话压缩后，核对目标、约束和未解决问题是否仍然完整。"
+  ],
+  [
+    "antigravity-fork",
+    "codex-fork",
+    "从同一个讨论起点尝试不同方案。分出对话不会自动隔离项目文件。"
+  ],
+  [
+    "antigravity-goal",
+    "codex-goal",
+    "把完成条件写成能核验的结果，约定何时停下并请用户决策。"
+  ],
+  [
+    "antigravity-project-permissions",
+    "codex-approval-mode",
+    "在当前项目里控制操作范围和批准方式。保留组织要求的安全限制。"
+  ]
+]

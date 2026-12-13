@@ -1,0 +1,693 @@
+[
+  {
+    "id": "codex-side-chat",
+    "title": "在主任务旁边开个侧聊",
+    "summary": "等主任务跑完时，临时查一个术语或讨论某条建议，原对话可以继续工作。",
+    "category": "效率",
+    "command": "⌘ ⌥ S",
+    "keywords": [
+      "临时对话",
+      "/side",
+      "Side chat",
+      "快捷键",
+      "不中断"
+    ],
+    "steps": [
+      "在 Mac 桌面版切到 Codex，打开正在处理任务的对话。",
+      "同时按下 ⌘ ⌥ S，或在输入框选择 /side，在侧聊里问一个独立问题。",
+      "如果答案会影响主任务，回到主对话补充你决定采用的要求。"
+    ],
+    "example": "用一个网店退款的例子解释“幂等”，再告诉我重复点击退款按钮时应该看到什么。只做解释。",
+    "check": "侧聊单独显示回答，切回原对话还能看到主任务的进度。",
+    "note": "侧聊适合临时讨论。快捷键无效时，在设置的键盘快捷键里搜索 Open side chat。",
+    "source": "https://learn.chatgpt.com/docs/app/commands"
+  },
+  {
+    "id": "codex-subagents",
+    "title": "让多个子代理并行查资料",
+    "summary": "把一份报告交给不同的子代理，各查一类问题，再由主对话合并证据和分歧。",
+    "category": "协作",
+    "command": "子代理",
+    "keywords": [
+      "subagents",
+      "多智能体",
+      "并发",
+      "分工",
+      "报告核对"
+    ],
+    "steps": [
+      "在 Codex 对话附上一份可分享的报告，注明哪些章节需要复核。",
+      "明确要求启动几个子代理，给每个代理分配独立问题和输出格式。",
+      "从主对话的活动记录打开子任务，等各方完成后查看汇总。"
+    ],
+    "example": "请并行启动两个子代理，只读检查这份报告。一个核对表格合计，一个检查摘要中的数字能否在正文找到。等两者完成，按页码合并问题，并列出双方判断不同的地方。",
+    "check": "查看两个子任务的结果，任选一个问题回到原页，检查数字和引用是否一致。",
+    "note": "每个子代理都会消耗额外用量。需要修改文件时，让不同代理负责不同文件，避免互相覆盖。",
+    "source": "https://learn.chatgpt.com/docs/agent-configuration/subagents"
+  },
+  {
+    "id": "codex-skill-creator",
+    "title": "把会议纪要做成可复用技能",
+    "summary": "给出一次满意的整理方式，让 Codex 以后按相同规则提取决定、负责人和期限。",
+    "category": "技能",
+    "command": "$skill-creator",
+    "keywords": [
+      "创建技能",
+      "SKILL.md",
+      "会议记录",
+      "工作流",
+      "模板"
+    ],
+    "steps": [
+      "在 Codex 输入框选中 $skill-creator，说明以后会提供什么材料。",
+      "给出示例和触发条件，选择只用文字指令，检查拟保存的名称与位置。",
+      "保存后新开对话，用一段不同的会议记录测试，检查缺失字段怎么处理。"
+    ],
+    "example": "$skill-creator 帮我创建 meeting-actions 技能。仅在整理会议记录时使用，依次列出决定、待办、负责人和截止日期。缺失信息写“待确认”，每条附一句原文。先给我看指令草稿，不加脚本。",
+    "check": "用“会上决定保留旧版，周五前补录数据”测试。负责人应为待确认，不能凭空多出姓名。",
+    "note": "创建前先核对是否有同名技能。新技能没有出现时，重启客户端再检查保存的目录。",
+    "source": "https://learn.chatgpt.com/docs/build-skills"
+  },
+  {
+    "id": "codex-project-rules",
+    "title": "让项目记住团队的交付要求",
+    "summary": "把每次都要重复的测试要求和交付格式写进项目说明，新对话也能沿用。",
+    "category": "配置",
+    "command": "AGENTS.md",
+    "keywords": [
+      "项目规则",
+      "自定义指令",
+      "约定",
+      "全局规则",
+      "仓库"
+    ],
+    "steps": [
+      "在项目根目录检查已有的 AGENTS.md，先保留团队原有约定。",
+      "补充一条能判断是否遵守的规则，例如改动价格后要核对报价单和网站。",
+      "保存后从该项目新开对话，请 Codex 先列出本次任务适用的约定。"
+    ],
+    "example": "如果要把基础套餐从每月 39 元改成 49 元，按当前项目规则，需要同步核对哪些地方？标出规则文件和对应条目，只列清单。",
+    "check": "回答中应包含报价单和网站。换一个无关项目再问，检查这条约定是否只在目标项目出现。",
+    "note": "同目录的 AGENTS.override.md 优先。项目规则通常从仓库根目录一路读到当前工作目录。",
+    "source": "https://learn.chatgpt.com/docs/agent-configuration/agents-md"
+  },
+  {
+    "id": "codex-browser",
+    "title": "在对话里检查手机网页布局",
+    "summary": "用内置浏览器打开测试页，让 Codex 按手机宽度检查文字遮挡、按钮和横向滚动。",
+    "category": "浏览器",
+    "command": "@Browser",
+    "keywords": [
+      "网页验收",
+      "移动端",
+      "截图",
+      "浏览器测试",
+      "响应式",
+      "手机端"
+    ],
+    "steps": [
+      "在桌面版打开 Codex，按 ⌘ T 试着访问目标页。本地网站需要先启动开发服务。",
+      "回到输入框选择 @Browser，把示例地址换成测试页地址，写清楚要检查的宽度。",
+      "查看实际截图与页面宽度，修复后在同一网址、宽度和状态下复测。"
+    ],
+    "example": "@Browser 打开 http://localhost:3000/，检查 390 像素宽度下首页标题是否截断、按钮能否完整显示、页面能否左右滑动。附截图和实测宽度。如果不能调整视口，请明确说明。先不改代码。",
+    "check": "截图应能对应到目标页面和实际宽度。没有达到指定宽度时，保留为待验证。",
+    "note": "内置浏览器有独立的登录状态。需要现有 Chrome 标签页时，改用已连接的浏览器扩展。",
+    "source": "https://learn.chatgpt.com/docs/browser"
+  },
+  {
+    "id": "codex-scheduled-report",
+    "title": "每周自动整理项目进展",
+    "summary": "让桌面版按时读取项目周报，生成带出处的本周变化和待确认事项，留给你复核。",
+    "category": "自动化",
+    "command": "定时任务",
+    "keywords": [
+      "Scheduled",
+      "周报",
+      "周期任务",
+      "定期提醒",
+      "日程"
+    ],
+    "steps": [
+      "在项目中准备按日期命名的周报文件，先手动试跑一次整理要求。",
+      "在桌面版说明运行时间、时区和项目，选择每次用一个新对话。",
+      "在侧栏 Scheduled 核对下一次运行时间，首次执行后点开结果检查引用。"
+    ],
+    "example": "创建独立定时任务。每周五北京时间 17 点读取当前项目 reports 目录中本周的周报。按已完成、阻塞、待确认汇总，每条标文件名。没有新文件就说明缺少材料。只出草稿，不发送。",
+    "check": "检查任务是否只创建了一份，时间和项目正确。首轮结果抽查两条能否回到原文件。",
+    "note": "需要本地文件时，电脑要开机且桌面应用保持运行。定时执行会消耗用量，并受默认权限限制。",
+    "source": "https://learn.chatgpt.com/docs/automations"
+  },
+  {
+    "id": "codex-approval-mode",
+    "title": "让越界操作先经过你确认",
+    "summary": "处理本地项目时，保留工作区内的正常编辑能力，把外部文件修改和联网请求交给你审核。",
+    "category": "配置",
+    "command": "请求批准",
+    "keywords": [
+      "权限",
+      "沙箱",
+      "Ask for approval",
+      "网络访问",
+      "审批"
+    ],
+    "steps": [
+      "打开本地项目对话，点击输入框下方的权限控件。",
+      "选择 Ask for approval，核对当前对话实际显示的模式。",
+      "凡是出现授权提示，先看命令、涉及的路径或目标网站，再决定是否允许。"
+    ],
+    "example": "只检查本项目说明文档里的外部链接，列出准备访问的域名和理由。先别访问网站，也别修改文件。",
+    "check": "权限控件显示所选模式，示例应只返回准备访问的域名，便于你逐一判断。",
+    "note": "该模式允许工作区内的正常修改。若只想查看文件，还需明确任务范围，或在命令行使用只读沙箱。",
+    "source": "https://learn.chatgpt.com/docs/permission-modes"
+  },
+  {
+    "id": "codex-mcp",
+    "title": "给对话接入官方文档查询",
+    "summary": "连接 OpenAI 文档 MCP 服务，提问时直接查阅开发文档，并检查结果的出处。",
+    "category": "扩展",
+    "command": "/mcp",
+    "keywords": [
+      "MCP 服务器",
+      "文档检索",
+      "Streamable HTTP",
+      "连接工具",
+      "配置"
+    ],
+    "steps": [
+      "在桌面版设置中打开 MCP servers，先检查是否已有 OpenAI 文档服务。",
+      "没有时选 Add server，名称填 openaiDeveloperDocs，类型选 Streamable HTTP，服务地址用 https://developers.openai.com/mcp",
+      "保存并选择 Restart，在输入框选择 /mcp 检查连接，再试一次文档查询。"
+    ],
+    "example": "请用 openaiDeveloperDocs 查找 Responses API 中 max_output_tokens 的官方说明。给出字段作用和原文链接，查不到时不要猜。",
+    "check": "服务在 /mcp 中显示已连接，点开返回的文档能找到对应字段。",
+    "note": "同一台主机上的本地 Codex 客户端共享 MCP 配置。先用公开问题测试，避免把内部代码或密钥发给服务。",
+    "source": "https://learn.chatgpt.com/docs/extend/mcp"
+  },
+  {
+    "id": "codex-record-skill",
+    "title": "把一遍操作录成技能",
+    "summary": "在 Mac 上演示一次筛选报表的过程，让 Codex 提炼出下次只需更换日期的操作步骤。",
+    "category": "技能",
+    "command": "Record a skill",
+    "keywords": [
+      "录制",
+      "回放",
+      "Record & Replay",
+      "电脑操作",
+      "插件"
+    ],
+    "steps": [
+      "准备一份虚构的测试表格，关闭含隐私信息的窗口。在 Codex 打开 Plugins 的加号菜单。",
+      "选择 Record a skill，说明每次会变化的参数，准备好后再授权录制并演示一遍。",
+      "从菜单栏停止录制，检查生成的技能草稿。新开对话换一个月份试用。"
+    ],
+    "example": "请学习我在测试表格里按月份筛选订单、查看总金额的过程。月份由我每次指定，结果只报订单数和合计，不导出、不发送。",
+    "check": "换一个月份重试，把结果与手工筛选的订单数量和金额分别对一遍。",
+    "note": "仅适用于已启用 Computer Use 的 macOS 桌面版。录制会观察操作和窗口内容，演示结束就停止。",
+    "source": "https://learn.chatgpt.com/docs/extend/record-and-replay"
+  },
+  {
+    "id": "codex-invoke-skill",
+    "title": "点名使用已经装好的技能",
+    "summary": "直接指定某个技能处理任务，避免在多个相似流程之间反复解释自己想要哪一个。",
+    "category": "技能",
+    "command": "$",
+    "keywords": [
+      "手动调用",
+      "技能列表",
+      "斜杠命令",
+      "触发词",
+      "选择技能"
+    ],
+    "steps": [
+      "在 Codex 桌面版输入框输入 $，接着输入部分技能名称。",
+      "从候选中选定技能，再补上输入材料、输出要求和允许执行的范围。",
+      "先用一个小例子测试。若不确定名称，输入 / 查看已启用技能。"
+    ],
+    "example": "$skill-creator 帮我判断“每月把三家供应商的报价统一成含税单价”是否值得制作成技能。先列出输入字段和缺失信息，暂不创建文件。",
+    "check": "消息中能看到选定的技能，结果应包含税率、币种等待确认字段，且没有新建文件。",
+    "note": "技能只能调用当前环境可用的工具。若依赖插件，先检查该插件是否启用并完成授权。",
+    "source": "https://learn.chatgpt.com/docs/reference/slash-commands"
+  },
+  {
+    "id": "codex-skill-scope",
+    "title": "查清技能为什么只在某项目出现",
+    "summary": "从启动目录和技能位置判断可见范围，快速定位同名技能、目录放错或更新未生效。",
+    "category": "技能",
+    "command": ".agents/skills",
+    "keywords": [
+      "用户级",
+      "项目级",
+      "共享技能",
+      "同名冲突",
+      "找不到技能"
+    ],
+    "steps": [
+      "确认当前对话的工作目录。在 Git 项目里，从这里逐层向上检查到仓库根目录的 .agents/skills。",
+      "检查个人目录 ~/.agents/skills，比较各个 SKILL.md 文件开头的 name 和 description。",
+      "在项目内外各开一个本地对话查看技能列表，记录差异。"
+    ],
+    "example": "帮我排查 meeting-actions 在当前项目里为什么找不到。只检查当前目录到仓库根目录沿途的 .agents/skills 和个人技能目录，列出匹配路径及声明名称，不移动文件，不运行脚本。",
+    "check": "项目专属技能应在对应范围内出现。若两份名称相同，分别核对来源，避免误用。",
+    "note": "同名技能可能同时出现在列表中。还要留意插件和系统提供的技能，目录检查只能覆盖本地文件。",
+    "source": "https://learn.chatgpt.com/docs/build-skills"
+  },
+  {
+    "id": "codex-manual-skill",
+    "title": "让指定技能只在点名时启用",
+    "summary": "把容易误触发的流程改成手动调用，普通问答里仍可自由讨论相同话题。",
+    "category": "技能",
+    "command": "openai.yaml",
+    "keywords": [
+      "隐式调用",
+      "allow_implicit_invocation",
+      "显式调用",
+      "自动触发",
+      "策略"
+    ],
+    "steps": [
+      "找到自己维护的技能，在 SKILL.md 同级的 agents 目录检查 openai.yaml。",
+      "在 policy 下设置 allow_implicit_invocation 为 false，保留其余配置，避免重复添加 policy。",
+      "更新后开新对话，先用普通描述提问，再输入 $ 选中该技能重复测试。"
+    ],
+    "example": "请检查本项目 meeting-actions 技能的 agents/openai.yaml。给我一份最小修改预览，把 policy 下的 allow_implicit_invocation 设为 false，保留其他字段，先别写入。",
+    "check": "应用修改后，普通提问不应自动选用这个技能，手动点名时仍可调用。",
+    "note": "这是调用偏好设置，不提供权限隔离。涉及发送、删除或付款的步骤仍需单独确认。",
+    "source": "https://learn.chatgpt.com/docs/build-skills"
+  },
+  {
+    "id": "codex-custom-agent",
+    "title": "给项目配一位固定的审校员",
+    "summary": "为经常重复的审校工作定义一个专门角色，每次都按相同的标准查错并引用原句。",
+    "category": "协作",
+    "command": ".codex/agents",
+    "keywords": [
+      "自定义代理",
+      "角色",
+      "TOML",
+      "审校",
+      "子智能体"
+    ],
+    "steps": [
+      "在本地项目的 .codex/agents 目录规划一个独立文件 copy_checker.toml。",
+      "填入 name、description 和 developer_instructions 三个必填字段，明确任务边界和交付格式。",
+      "检查草稿后保存，在项目中新开对话，明确要求把一段文案交给 copy_checker 子代理。"
+    ],
+    "example": "请给我一份 copy_checker.toml 草稿。name 用 copy_checker，description 写“核对活动文案”，developer_instructions 要求只查前后不一致的日期、价格和单位，引用原句并说明冲突，不改文件。",
+    "check": "用“早鸟票截止 6 月 1 日，早鸟票截止 6 月 3 日”测试，查看子代理是否引用两处日期并提出核对问题。",
+    "note": "自定义代理继承主对话的权限和 MCP 服务。文字描述的只读要求不能替代沙箱限制。",
+    "source": "https://learn.chatgpt.com/docs/agent-configuration/subagents"
+  },
+  {
+    "id": "codex-appshot",
+    "title": "把其他应用的报错带进对话",
+    "summary": "在 Mac 上直接分享前台窗口，让 Codex 根据真实报错和界面位置解释下一步。",
+    "category": "效率",
+    "command": "⌘ + ⌘",
+    "keywords": [
+      "Appshot",
+      "双 Command",
+      "应用快照",
+      "截图",
+      "报错"
+    ],
+    "steps": [
+      "在桌面版 Appshots 设置里把目的地选为 Current chat，打开接收快照的 Codex 对话。",
+      "把可分享的错误窗口置于最前，同时按下键盘左右两枚 Command 键。",
+      "确认快照进入目标对话，再描述刚才做过的操作和期望结果。"
+    ],
+    "example": "根据这张窗口快照，先写出完整错误提示，再指出我应该先检查哪个设置。看不清的文字标出来，不要替我操作。",
+    "check": "将回答里的错误文字和按钮名称与窗口逐一比对，尤其要核对版本号和错误码。",
+    "note": "快照可能包含可视区域以外的文字。避免截取私密窗口，首次使用可能需要屏幕录制和辅助功能权限。",
+    "source": "https://learn.chatgpt.com/docs/appshots"
+  },
+  {
+    "id": "codex-browser-annotation",
+    "title": "直接在网页上圈出要改的地方",
+    "summary": "用浏览器批注标出页面元素，让 Codex 知道你说的是哪个按钮、图表或间距。",
+    "category": "浏览器",
+    "command": "Annotate",
+    "keywords": [
+      "页面批注",
+      "视觉反馈",
+      "圈选",
+      "样式调整",
+      "网页标注"
+    ],
+    "steps": [
+      "在内置浏览器打开本地测试页，切到问题出现时的页面状态。",
+      "选工具栏的 Annotate，点中目标或框选区域，写下期望效果并保存。",
+      "回到对话发送处理要求，完成后重新打开相同位置检查。"
+    ],
+    "example": "请逐条处理我在本地预览页留下的批注。只改标记区域的间距和换行，保留现有文字与点击行为，完成后展示相同宽度的前后对比。",
+    "check": "核对标记区域有没有改善，再点一次原来的按钮，确认行为没有改变。",
+    "note": "保存批注后还要给对话发送要求。需要修改源文件时，确保当前项目包含这个页面的代码。",
+    "source": "https://learn.chatgpt.com/docs/browser"
+  },
+  {
+    "id": "codex-chrome",
+    "title": "用已经登录的浏览器查资料",
+    "summary": "让 Codex 在现有 Chrome 会话里查找指定页面的信息，减少重复登录和复制粘贴。",
+    "category": "浏览器",
+    "command": "@Chrome",
+    "keywords": [
+      "已有标签页",
+      "登录态",
+      "Chrome 扩展",
+      "网页读取",
+      "浏览器插件"
+    ],
+    "steps": [
+      "确认桌面版能使用 Chrome 扩展，在正确的浏览器个人资料里打开允许查阅的页面。",
+      "在 Codex 输入框选择 @Chrome，用页面标题或网址指明要查看的标签页。",
+      "限定查阅范围和禁止操作，核对返回的链接和页面内容。"
+    ],
+    "example": "@Chrome 在已打开的“活动日历”标签页中，找出下周的线上活动。按日期列出名称、开始时间、时区和详情链接。不要报名、提交或打开其他账号页面。",
+    "check": "点开一条详情，核对时间和时区。若无法访问指定页面，结果应说明原因。",
+    "note": "需要受支持的桌面环境和浏览器连接。登录或验证步骤由你处理，勿把密码或验证码写入提示词。",
+    "source": "https://learn.chatgpt.com/zh-Hans/use-cases/use-your-computer-with-codex"
+  },
+  {
+    "id": "codex-plan",
+    "title": "动手前先把方案讨论清楚",
+    "summary": "面对需求还没定的任务，先讨论范围、关键取舍和验收方式，减少后续返工。",
+    "category": "效率",
+    "command": "/plan",
+    "keywords": [
+      "规划模式",
+      "计划",
+      "需求澄清",
+      "方案比较",
+      "Plan mode"
+    ],
+    "steps": [
+      "在 Codex 桌面版输入 /plan，选中命令并确认进入规划模式。",
+      "交代目标、现有材料和不能动的部分，要求先查清已知条件。",
+      "核对计划中的未决问题，确认方案后再退出规划模式并指明下一步。"
+    ],
+    "example": "想把现有的客户常见问题整理成可搜索的帮助页。请先看资料目录，比较按产品和按问题分类两种方案，列出要我决定的取舍及三条验收用例，暂不改文件。",
+    "check": "计划应说明用哪几份材料、如何分类，以及如何判断用户能找到答案。",
+    "note": "规划模式适合讨论。切换模式不会替你决定是否覆盖旧资料或向外发布。",
+    "source": "https://learn.chatgpt.com/docs/reference/slash-commands"
+  },
+  {
+    "id": "codex-fork",
+    "title": "从当前对话分出另一套方案",
+    "summary": "保留已经讲过的背景，用两个独立对话探索不同方案，方便最后按同一标准比较。",
+    "category": "协作",
+    "command": "/fork",
+    "keywords": [
+      "分支对话",
+      "复制聊天",
+      "方案对比",
+      "上下文",
+      "会话分叉"
+    ],
+    "steps": [
+      "在本地对话里先明确两种方案共同的约束、输入和评价标准。",
+      "输入 /fork，选择复制到新的本地对话。涉及独立改动且项目使用 Git 时，可选工作树。",
+      "原对话保留方案甲，新对话讨论方案乙，要求两边交付相同格式的结果。"
+    ],
+    "example": "沿用刚才的活动预算和报名人数，另做一个全部线上的方案。仍按人员、时间、费用、风险四项输出，只在对话中给出结果。",
+    "check": "两个对话可以独立追问，人数和预算保持一致，执行方式有明确差异。",
+    "note": "复制到本地对话时可能共用同一批文件。若要同时编辑，先确认两个对话的工作目录。",
+    "source": "https://learn.chatgpt.com/docs/reference/slash-commands"
+  },
+  {
+    "id": "codex-goal",
+    "title": "给长任务设定可检验的终点",
+    "summary": "让 Codex 按明确的完成条件持续处理多步工作，遇到需要人工决定的情况就停下。",
+    "category": "自动化",
+    "command": "/goal",
+    "keywords": [
+      "长任务",
+      "目标模式",
+      "持续模式",
+      "Persistent",
+      "验收"
+    ],
+    "steps": [
+      "先在桌面版写清楚处理对象、限制和判断完成的办法。",
+      "在输入框选择 /goal，紧接着写任务。查看界面显示的运行模式。",
+      "检查进度和剩余工作，发现方向偏离时补充说明，必要时暂停。"
+    ],
+    "example": "/goal 检查帮助中心前 10 篇文章的站内相对链接，逐项记录目标文件是否存在。十篇都检查完就输出清单并停止。无法读到目录时先问我，不访问外网，不改文件。",
+    "check": "核对清单是否覆盖十篇文章，每个无效链接都有来源文件和目标路径。",
+    "note": "支持持续模式的模型会进入 Persistent 模式，其他可用环境可能进入目标模式。持续运行会消耗用量。",
+    "source": "https://learn.chatgpt.com/docs/reference/slash-commands"
+  },
+  {
+    "id": "codex-compact",
+    "title": "压缩长对话后接着做",
+    "summary": "长时间讨论积累了大量日志和草稿时，先保留关键决定，再压缩当前上下文。",
+    "category": "效率",
+    "command": "/compact",
+    "keywords": [
+      "长上下文",
+      "压缩会话",
+      "上下文窗口",
+      "/status",
+      "上下文用量"
+    ],
+    "steps": [
+      "在桌面版用 /status 查看当前对话的上下文用量。",
+      "先让 Codex 摘出必须保留的数字和限制，自行核对后复制留存。",
+      "单独执行 /compact，随后要求复述下一步和关键约束，再继续工作。"
+    ],
+    "example": "请把已确定的预算上限、活动日期、不可改动的文件和下一步列成四行。缺失的项目写“未定”，不要用讨论中被否决的方案补空。",
+    "check": "比较压缩前后的四行信息。若有数字不一致，先从留存记录补回正确值。",
+    "note": "压缩可能省略细节。原始数字、引用原文和重要决定要另行留存。",
+    "source": "https://learn.chatgpt.com/docs/reference/slash-commands"
+  },
+  {
+    "id": "codex-find-chat",
+    "title": "快速找回聊过的决定",
+    "summary": "先定位过去的对话，再在对话里找关键句，核对当时的条件和最终选择。",
+    "category": "效率",
+    "command": "⌘ F",
+    "keywords": [
+      "搜索历史",
+      "查找聊天",
+      "搜索对话",
+      "Search chats",
+      "快捷键"
+    ],
+    "steps": [
+      "Mac 桌面版按 ⌘ / 打开快捷键设置，搜索 Search chats 并分配一个未占用的组合键。",
+      "用新快捷键按标题查找旧对话，打开最可能的结果。",
+      "在目标对话按 ⌘ F 输入关键词，按 ⌘ G 逐条查看匹配内容和上下文。"
+    ],
+    "example": "先搜对话标题“门店开业筹备”，再在对话中查找“物料截止”，核对最后一次确认的时间。",
+    "check": "确认找到的是最终决定，向后再看几条消息，排除后来改期的情况。",
+    "note": "⌘ F 只查当前对话。跨对话搜索默认没有快捷键，部分版本还能匹配正文或 Git 分支。",
+    "source": "https://learn.chatgpt.com/docs/app/commands"
+  },
+  {
+    "id": "codex-plugin",
+    "title": "用指定插件查找云端原件",
+    "summary": "让 Codex 从你已授权的服务找回原始资料，并附上能打开的来源链接。",
+    "category": "扩展",
+    "command": "@ 插件",
+    "keywords": [
+      "安装插件",
+      "Plugins",
+      "Google Drive",
+      "云文档",
+      "账号连接"
+    ],
+    "steps": [
+      "打开桌面版 Plugins，在 Installed 里检查目标插件是否启用。",
+      "若尚未安装，先核对发布方、授权范围和连接账号，确认后再按加号安装并完成连接。",
+      "新建 Codex 对话，输入 @ 选择插件，再说明要查的文件、时间和返回格式。"
+    ],
+    "example": "请在已连接的 Google Drive 中查找标题含“春季发布会”的文档，按更新时间列出最近三份的标题、日期和原始链接。只查看，不修改或分享。",
+    "check": "打开其中一条链接，确认文件属于所选账号，标题和更新时间一致。",
+    "note": "插件可用性由工作区和账号权限决定。连接外部服务前，先确认要查询的内容允许交给该服务。",
+    "source": "https://learn.chatgpt.com/docs/plugins"
+  },
+  {
+    "id": "codex-scheduled-followup",
+    "title": "在原对话跟进耗时任务",
+    "summary": "让 Codex 定时回到已有对话查看运行结果，完成、失败或到达期限时停止跟进。",
+    "category": "自动化",
+    "command": "对话内定时任务",
+    "keywords": [
+      "定时检查",
+      "提醒",
+      "监控",
+      "停止条件",
+      "定时回访"
+    ],
+    "steps": [
+      "在现有对话里给出可重复检查的状态文件或运行记录，先试读一次。",
+      "说明每次检查什么、多久一次、何时提醒和停止，指定回到当前对话。",
+      "在 Scheduled 核对频率与目标对话。任务结束后查看是否还有下次运行。"
+    ],
+    "example": "在当前对话创建定时检查，每 15 分钟只读查看项目里的 export.log。出现 EXPORT_DONE、EXPORT_FAILED 或满两小时就报告最后状态并停止这项检查。文件不存在时立即提醒，不要重跑导出。",
+    "check": "检查报告应附触发停止的日志或超时原因。若仍有后续计划，在定时任务页手动暂停。",
+    "note": "访问本地日志需要电脑和应用持续运行。检查过于频繁会增加用量，优先选择能满足需要的最长间隔。",
+    "source": "https://learn.chatgpt.com/docs/automations"
+  },
+  {
+    "id": "codex-worktree",
+    "title": "用独立工作树试做第二版",
+    "summary": "在同一 Git 仓库隔离一套新改动，原目录保留正在制作的版本，方便对照效果。",
+    "category": "协作",
+    "command": "Worktree",
+    "keywords": [
+      "Git 工作树",
+      "隔离开发",
+      "/worktree",
+      "并行方案",
+      "替代版本"
+    ],
+    "steps": [
+      "在桌面版选中 Git 项目并新建对话，从输入框下方选择 Worktree。",
+      "选择作为起点的分支，检查是否需要带入尚未提交的改动。",
+      "提交任务后查看工作目录，在新工作树里单独验证，再决定是否保留改动。"
+    ],
+    "example": "在这份独立工作树里为首页制作紧凑版导航，只调整导航区域，保留全部链接。给出预览方式和改动清单，先不要提交或合并。",
+    "check": "确认两个对话的工作路径不同，原目录中的导航和未提交改动都保持原样。",
+    "note": "需要 Git 仓库。新工作树可能缺少被忽略的本地文件，先检查运行环境，别直接复制含凭据的配置。",
+    "source": "https://learn.chatgpt.com/docs/environments/git-worktrees"
+  },
+  {
+    "id": "codex-review",
+    "title": "提交前审查未提交的改动",
+    "summary": "在本地 Git 项目里找出这次变更可能造成的行为问题，先看风险再决定怎么修。",
+    "category": "协作",
+    "command": "/review",
+    "keywords": [
+      "代码审查",
+      "代码评审",
+      "Git",
+      "提交检查",
+      "分支比较"
+    ],
+    "steps": [
+      "在桌面版确认项目所在的 Git 仓库和当前分支。",
+      "输入 /review，选择 Review uncommitted changes。要检查整条分支时选择与基准分支比较。",
+      "查看按优先级列出的问题，再逐项追问触发条件与验证方法。"
+    ],
+    "example": "请详细解释刚才审查结果中优先级最高的问题，给出触发输入、期望行为、实际行为和最小复现步骤。先不修复。",
+    "check": "选一个问题按步骤复现，检查引用的文件和行号是否属于这次改动。",
+    "note": "审查范围可能包括你手动修改的文件。未发现问题也要运行项目要求的测试。",
+    "source": "https://learn.chatgpt.com/docs/code-review"
+  },
+  {
+    "id": "codex-inline-comment",
+    "title": "在代码改动旁留下具体意见",
+    "summary": "直接标到差异中的某一行，让 Codex 只处理你指出的地方，避免修改无关代码。",
+    "category": "协作",
+    "command": "行内批注",
+    "keywords": [
+      "差异视图",
+      "Review",
+      "部分修改",
+      "diff",
+      "行内评论"
+    ],
+    "steps": [
+      "在桌面版打开 Git 项目的审查面板。只看最近一轮工作时选择 Last turn。",
+      "将鼠标悬停在目标行，点出现的加号，写清楚要保留的原行为并提交批注。",
+      "完成所有批注后回到对话，再发送一条明确的处理要求。"
+    ],
+    "example": "只处理我刚留下的行内批注。保留原有错误码和对外接口，完成后逐条列出改动位置和对应测试，先不要提交。",
+    "check": "重新查看差异，逐条对照批注，并检查有没有额外改动未标记的文件。",
+    "note": "审查面板也会显示其他人或自己留下的本地改动。先核对查看范围，再决定是否接受。",
+    "source": "https://learn.chatgpt.com/docs/code-review"
+  },
+  {
+    "id": "codex-local-action",
+    "title": "把常用测试放到顶部工具栏",
+    "summary": "将项目里反复输入的测试命令保存为本地操作，以后点一下就能看到运行结果。",
+    "category": "自动化",
+    "command": "Add action",
+    "keywords": [
+      "本地环境",
+      "Local environments",
+      "运行脚本",
+      "测试套件",
+      "工具栏"
+    ],
+    "steps": [
+      "在桌面版选择 Codex，打开目标项目，先核对项目文档中已有的测试命令。",
+      "从设置打开该项目的本地环境，选 Add action，填入名称、图标和已经核验的命令。",
+      "保存后从顶部工具栏运行该操作，在集成终端查看输出。"
+    ],
+    "example": "在已定义 test 脚本的 Node.js 项目里，把操作命名为“运行测试”，命令填 npm test。",
+    "check": "对照手动运行时的工作目录、测试数量和结果，确认启动的是同一个测试套件。",
+    "note": "本地环境配置保存在项目的 .codex 目录。分享配置前移除个人路径和密钥，检查命令可能产生的副作用。",
+    "source": "https://learn.chatgpt.com/docs/environments/local-environment"
+  },
+  {
+    "id": "codex-nested-rules",
+    "title": "给不同目录设置不同写作规则",
+    "summary": "同一个仓库里，客户帮助页和内部文档可以沿用公共规则，同时保持各自的写作要求。",
+    "category": "配置",
+    "command": "AGENTS.override.md",
+    "keywords": [
+      "子目录",
+      "项目指令",
+      "优先级",
+      "规则覆盖",
+      "CLI"
+    ],
+    "steps": [
+      "在 Git 根目录的 AGENTS.md 写公共要求，例如保留产品名。",
+      "在 docs/help 目录的 AGENTS.md 增加面向客户的用语要求。若已有同级覆盖文件，先检查其内容。",
+      "分别从根目录和 docs/help 启动新的 Codex CLI 会话，用相同提示检查两处规则。"
+    ],
+    "example": "请列出当前工作目录生效的写作规则和文件来源，再按这些规则改写“调用 Nimbus API 失败”。只回复示例，不改文件。",
+    "check": "帮助目录的回答应同时保留 Nimbus 名称并解释用户能做什么。仓库根目录不应引入下层专属规则。",
+    "note": "每层目录最多读取一份说明，同层优先读 AGENTS.override.md。仅在对话里提到子目录不会改变启动目录。",
+    "source": "https://learn.chatgpt.com/docs/agent-configuration/agents-md"
+  },
+  {
+    "id": "codex-readonly-cli",
+    "title": "从终端只读了解陌生项目",
+    "summary": "首次接触仓库时，用 Codex CLI 的只读沙箱查看结构和测试入口，暂时不做改动。",
+    "category": "配置",
+    "command": "--sandbox read-only",
+    "keywords": [
+      "命令行",
+      "只读模式",
+      "CLI",
+      "终端",
+      "权限限制"
+    ],
+    "steps": [
+      "在终端进入准备查看的项目目录，确认已经安装并登录 Codex CLI。",
+      "运行示例命令，为这次会话选择只读沙箱和按需审批。",
+      "核对会话权限。遇到超出只读范围的请求，先查看理由，需要保持只读时拒绝。"
+    ],
+    "example": "codex --sandbox read-only --ask-for-approval on-request \"只阅读项目说明与目录结构，列出程序入口、测试命令和首次运行前要确认的依赖。不要安装、执行项目脚本或修改文件。\"",
+    "check": "检查回答能否指向实际说明文件，并确认工作区没有新增改动。",
+    "note": "只读沙箱约束本地命令。外部服务和插件还受各自的权限控制，访问私有资料前需另行核对。",
+    "source": "https://learn.chatgpt.com/docs/agent-approvals-security"
+  },
+  {
+    "id": "codex-prompt-link",
+    "title": "做一个预填提示词的快捷入口",
+    "summary": "把固定开场问题存成链接，点击后在桌面版新建对话，检查内容再手动发送。",
+    "category": "扩展",
+    "command": "codex://new",
+    "keywords": [
+      "深链",
+      "Deep link",
+      "预填输入框",
+      "URL",
+      "提示词链接"
+    ],
+    "steps": [
+      "准备一段不含隐私的短提示词，先用示例链接测试桌面版能否被唤起。",
+      "把自己的提示词做 URL 编码，例如用 JavaScript 的 encodeURIComponent，再接到 codex://new?prompt= 后。",
+      "把链接存到支持自定义协议的笔记里。打开后核对输入框文字和所选项目，再决定是否发送。"
+    ],
+    "example": "codex://new?prompt=Summarize%20the%20README%20in%20Chinese%20without%20editing%20files.",
+    "check": "打开链接后应出现新的本地对话，输入框已填好要求用中文总结 README 的文字，消息仍待发送。",
+    "note": "部分浏览器会询问是否打开外部应用。链接内容可能进入历史记录，避免放入密钥、客户资料或私人路径。",
+    "source": "https://learn.chatgpt.com/docs/app/commands"
+  }
+]

@@ -1,0 +1,48 @@
+name: Publish reviewed guide
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_release:
+        description: '确认要发布的版本，如 0.1.0，须与所选分支的 package.json 一致'
+        required: true
+        type: string
+permissions:
+  contents: read
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+concurrency:
+  group: handbook-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify release
+        env:
+          REVIEWED: ${{ inputs.reviewed_release }}
+        run: node -e "if(require('./package.json').version!==process.env.REVIEWED)process.exit(1)"
+      - run: npm ci --ignore-scripts
+      - run: npm test && npm run build && npm run test:ui
+      - run: cd dist && shasum -a 256 -c SHA256SUMS
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

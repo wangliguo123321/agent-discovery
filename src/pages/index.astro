@@ -1,0 +1,79 @@
+---
+import {readFileSync} from 'node:fs'
+import {buildSync} from 'esbuild'
+import {verify} from '../core.mjs'
+import brand from '../brand.svg?raw'
+import flight from '../flight.svg?raw'
+import style from '../style.css?raw'
+import codex from '../../content/codex.json'
+import antigravity from '../../content/antigravity.json'
+import news from '../../content/updates.json'
+import pairs from "../../content/pairs.json"
+
+const groups = {antigravity,codex}
+verify(groups)
+const names = ('arrow-up-right arrow-right chevron-left chevron-right bookmark bookmark-check download search check circle-check x ' +
+  'inbox sparkles book-open copy external-link sliders-horizontal bell plus upload mail-open command keyboard ' +
+  'wand-sparkles zap users mouse-pointer-2 settings clock blocks square-terminal panels-top-left ' +
+  'list-filter cloud-off monitor-cog puzzle link package info trash-2').split(' ')
+const icons = names.map(name=>{
+  const svg=readFileSync('node_modules/lucide-static/icons/'+name+'.svg','utf8')
+  return '<symbol id="i-'+name+'" viewBox="0 0 24 24">'+svg.split(/<svg[^>]+>/)[1].split('</svg>')[0]+'</symbol>'
+}).join('')
+const script=buildSync({entryPoints:['src/app.mjs'], minify:true, bundle:true, write:false,target:'es2021',platform:'browser',legalComments:'inline'}).outputFiles[0].text
+const data=JSON.stringify({groups,news,pairs}).replaceAll('<','\\u003c')
+const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFileSync('node_modules/'+fn,'utf8')).join('\n')
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content="一技之长，Codex 和 Antigravity 的中文实用手册。每天一招，按任务查找技能、操作和配置。"/>
+    <meta name="referrer" content="no-referrer"/>
+    <title>一技之长 · AI 技能手册</title>
+    <link rel="icon" href={'data:image/svg+xml,'+encodeURIComponent(brand)}/>
+    <style is:inline set:html={style}></style>
+  </head>
+  <body>
+    <svg aria-hidden="true" width="0" height="0" class="sprites" set:html={icons}></svg>
+    <header><div class="wrap mast">
+      <a href="#explore" class="brand" aria-label="一技之长，回到发现"><Fragment set:html={brand}/>一技之长</a>
+      <nav aria-label="主导航">
+        <a href="#explore">发现技能</a>
+        <a href="#favorites">我的收藏</a>
+        <a href="#messages">消息中心<span id="dot" hidden></span></a>
+      </nav>
+      <button id="install" class="black"><svg class="i"><use href="#i-download"/></svg>安装插件</button>
+    </div></header>
+    <main class="wrap">
+      <div id="hero">
+        <div id="illustration" set:html={flight}></div>
+        <div id="featured"></div>
+      </div>
+      <section id="shelf">
+        <div class="bar">
+          <h2><span id="heading">技能手册</span><span id="total"></span></h2>
+          <label class="search">
+            <svg class="i"><use href="#i-search"/></svg>
+            <input type="search" id="query" placeholder="搜索技能、命令或场景" aria-label="搜索技能、命令或场景" autocomplete="off"/>
+            <kbd>⌘ K</kbd>
+          </label>
+        </div>
+        <div id="controls"></div>
+        <div id="meta"></div>
+        <div id="grid" aria-label="技能列表"></div>
+      </section>
+      <section id="inbox" hidden></section>
+      <noscript>请打开 JavaScript，或直接在下载包中阅读 Markdown 手册。</noscript>
+    </main>
+    <footer class="wrap"><span>一技之长 <small>v0.1.0</small></span><span>收藏和学习进度仅保存在当前浏览器</span>
+      <button data-act="about">关于与许可</button></footer>
+    <dialog id="panel" aria-labelledby="dialogTitle"></dialog>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <input hidden type="file" accept=".json,.feed,application/json,application/feed+json" id="importFeed"/>
+    <template id="credits">{credit}</template>
+    <script type="application/json" id="seed" is:inline set:html={data}></script>
+    <script is:inline set:html={script}></script>
+  </body>
+</html>

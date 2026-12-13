@@ -1,0 +1,281 @@
+import {product, products, categories, pickDaily, parseFeed, searchIndex} from './core.mjs'
+const $ = (s) => document.querySelector(s)
+const {groups,news,pairs}=JSON.parse($('#seed').textContent)
+const list=Array.from({length:Math.max(...Object.values(groups).map(v=>v.length))},(_,i)=>[groups.antigravity[i],groups.codex[i]]).flat().filter(Boolean)
+const byId=new Map(list.map(g=>[g.id,g]))
+const lookup=searchIndex(list)
+const panel=$('#panel'), query=$('#query')
+const key = 'yijizhichang.v1'
+let disk=true, saved={}
+try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}} catch{disk=false}
+function setOf(k){return new Set(Array.isArray(saved[k])?saved[k].filter(x=>typeof x==='string'):[])}
+const fav=setOf('favorites'), learned=setOf('learned'), read=setOf('read')
+const updates=parseFeed(news)
+let imported=[]
+try{if(saved.feed) imported=parseFeed(saved.feed,true)}catch{delete saved.feed}
+let page='explore', app='all', cat='全部', mastery='all', selected='antigravity', timer, returnFocus, current
+const icons=['wand-sparkles','zap','users','mouse-pointer-2','settings','clock','blocks']
+const esc = v=> String(v).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))
+const ui = (i,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${i}"/></svg>`
+const cmd = g=>`<code>${esc(g.command)}</code>`
+const productMark = k=>(k==='codex'?`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 20a6 6 0 0 1-3-11A8 8 0 0 1 19 8a6 6 0 0 1-1 11.5Z" fill="#236de6" stroke="#236de6" stroke-linecap="round" stroke-width="2"/><path d="m7.6 10 3.3 3-3.3 3.1m5.1 0h4" stroke="white" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`:
+`<svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24"><path fill="#376def" d="M0 19Q4 17 8.5 6q3-7 7 0l2 6-3.5 2-2-6Q4.8 24 0 19"/><path fill="#36ad66" d="M2 19.8q4-2 7.5-10.6L12 8Q6 22 2 19.8"/><path fill="#ffb501" d="M11.9 8 13.5 4l4.8 10-3 2Z"/><path fill="#ea4335" d="M12 3Q16 2 18 10Q21 17 24 19q-5 4-9.6-7L12 6Z"/></svg>`)
+const prod = k=>`<span class="product">${productMark(k)}${products[k]}</span>`
+function persist(){
+  if(disk)try{
+    saved={...saved,favorites:[...fav],learned:[...learned],read:[...read]}
+    localStorage.setItem(key,JSON.stringify(saved))
+  }catch{disk=false}
+  if(!disk) toast('本次更改仅在当前页面有效，浏览器未允许保存')
+}
+function toast(msg){
+  const t=$('#toast')
+  clearTimeout(timer); t.textContent=msg; t.hidden=false
+  timer=setTimeout(()=>t.hidden=true,2600)
+}
+function bookmark(g,withText=false){
+  const on=fav.has(g.id)
+  return `<button class="save ${withText?'with-text':''}" data-act="save" data-id="${g.id}" aria-label="${on?'取消收藏':'收藏'} · ${esc(g.title)}" aria-pressed="${on}" title="${on?'取消收藏':'收藏'}">${ui('bookmark')}${withText?(on?'已收藏':'收藏'):''}</button>`
+}
+function feature(){
+  const d=new Date(), g=pickDaily(groups[selected],d)
+  $('#featured').innerHTML=`<div class="date"><b>${ui('sparkles')}每日一技</b><span></span>${d.getMonth()+1} 月 ${d.getDate()} 日　周${'日一二三四五六'[d.getDay()]}</div>
+    <h1>${esc(g.title)}</h1>
+    <div class="desc">${prod(selected)}<i></i>${esc(g.command)}</div>
+    <p>${esc(g.summary)}</p>
+    <div class="cta"><a class="black" href="#guide/${g.id}">查看用法 ${ui('arrow-up-right')}</a>${bookmark(g,true)}</div>
+    <div class="cycle"><button data-act="switch" aria-label="上一条每日一技">${ui('chevron-left')}</button>
+    <b>${selected==='antigravity'?1:2} <span>/ 2</span></b>
+    <button data-act="switch" aria-label="下一条每日一技">${ui('chevron-right')}</button></div>`
+}
+const chip = (act,k,name,active)=>`<button data-act="${act}" data-id="${k}" aria-pressed="${active}">${name}</button>`
+function controls(){
+  $('#controls').innerHTML=`<div class="chips products">${chip('product','all','全部工具',app==='all')}${['codex','antigravity'].map(k=>chip('product',k,prod(k),k===app)).join('')}</div>
+  <div class="selectors"><label>${ui('list-filter')}<select id="cat" aria-label="分类">${['全部',...categories].map(k=>`<option value="${k}" ${cat===k?'selected':''}>${k==='全部'?'全部分类':k}</option>`).join('')}</select>${ui('chevron-right','down')}</label>
+   <label><select id="mastery" aria-label="学习进度">${[['all','全部进度'],['new','未掌握'],['done','已掌握']].map(([k,n])=>`<option value="${k}" ${mastery===k?'selected':''}>${n}</option>`).join('')}</select>${ui('chevron-right','down')}</label></div>`
+}
+function card(g){
+  const i=categories.indexOf(g.category)
+  return `<article class="card">
+    <div class="row"><span class="badge c${i}">${ui(icons[i])}</span>${prod(product(g))}<span class="sep">/</span><span class="category">${g.category}</span>${bookmark(g)}</div>
+    <h3><a href="#guide/${g.id}">${esc(g.title)}</a></h3>
+    <p>${esc(g.summary)}</p>
+    <div class="bottom">${cmd(g)}${learned.has(g.id)?`<span class="mastered">${ui('circle-check')}已掌握</span>`:''}${ui('arrow-up-right')}</div></article>`
+}
+function showCards(){
+  const results=lookup(query.value).filter(g=>(app==='all'||app===product(g))&&(cat==='全部'||cat===g.category)&&(page!=='favorites'||fav.has(g.id))&&(mastery==='all'||(mastery==='done')===learned.has(g.id)))
+  $('#total').textContent=results.length
+  $('#meta').innerHTML=(query.value.trim()||app!=='all'||cat!=='全部'||mastery!=='all')?
+    `<span>找到 ${results.length} 个用法</span><button data-act="reset">清除筛选 ${ui('x')}</button>`:''
+  const noFav=page==='favorites'&&!fav.size
+  $('#grid').innerHTML=results.map(card).join('') ||
+    `<div class="empty">${ui(noFav?'bookmark':'search')}<h3>${noFav?'还没有收藏':'没有找到匹配的用法'}</h3><p>${noFav?'点技能卡片右上角的书签，就能在这里找到它。':'试试「侧聊」「并行」或「/learn」，也可以清除筛选。'}</p>
+    ${noFav?'<a href="#explore" class="black">去发现技能</a>':'<button data-act="reset" class="black">显示全部</button>'}</div>`
+}
+function top(title){
+  return `<div class="paneltop"><b>${title}</b><button data-act="close" class="close" aria-label="关闭">${ui('x')}</button></div>`
+}
+function openPanel(html){
+  if(!panel.open) returnFocus=document.activeElement
+  panel.innerHTML=html
+  if(!panel.open) panel.showModal(); else panel.querySelector(".close").focus()
+  panel.scrollTop=0
+  document.body.classList.add('modal')
+}
+function comparison(g) {
+  const p=pairs.find(([a,b])=>a===g.id||b===g.id)
+  if(!p)return ''
+  const other=byId.get(p[0]===g.id?p[1]:p[0])
+  if(!other)return ''
+  return `<section class="compare"><h3>换个工具怎么做</h3><p>${esc(p[2])}</p><a href="#guide/${other.id}">${prod(product(other))} ${esc(other.title)} ${ui('arrow-right')}</a></section>`
+}
+function detail(g){
+  current=g
+  document.title=g.title+' · 一技之长'
+  openPanel(`${top(prod(product(g))+'<span class="sep">/</span>'+g.category)}
+    <div class="inside"><div class="detailtitle"><h2 id="dialogTitle">${esc(g.title)}</h2>${bookmark(g)}</div>
+    <p class="lead">${esc(g.summary)}</p>
+    ${cmd(g)}
+    <h3>操作步骤</h3><ol>${g.steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol>
+    <div class="example"><div><b>试一试</b><button data-act="copy">${ui('copy')}复制示例</button></div><p>${esc(g.example)}</p></div>
+    <h3>如何确认生效</h3><p>${esc(g.check)}</p>
+    <aside>${ui('info')}<span>${esc(g.note)}</span></aside>
+    ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>2026.12.13 查阅文档 · 未逐项实测</span></div></div>
+    <div class="actions"><button data-act="link">${ui('link')}${location.protocol==='file:'?'复制官方链接':'复制链接'}</button>
+    <button class="black" data-act="learn" aria-pressed="${learned.has(g.id)}">${ui('circle-check')}${learned.has(g.id)?'已掌握 · 撤销':'标记为已掌握'}</button></div>`)
+}
+function closePanel(){
+  if(!panel.open) return
+  panel.close(); current=null; document.body.classList.remove('modal')
+  if(returnFocus?.isConnected) returnFocus.focus({preventScroll:true})
+}
+function dismiss(){
+  if(location.hash.startsWith('#guide/')){
+    if(history.state?.fromGuideList){history.back();return}
+    history.replaceState(null,'','#'+page)
+  }
+  closePanel(); document.title='一技之长 · AI 技能手册'
+}
+
+function install(){
+  openPanel(`${top(ui('package')+'macOS · v0.1.0')}
+  <div class="inside"><h2 id="dialogTitle">把每日一技带进对话</h2><p class="lead">按需安装。每款插件均内置离线手册，在本机当天第一次符合条件的对话中向模型提供一条建议。是否展示取决于模型。</p>
+  <div class="install-row">${prod('codex')}<a href="./codex-mac.zip" download class="black">${ui('download')}下载 Codex 插件</a></div>
+  <ol><li>解压到固定位置，保留 codex 文件夹内的隐藏目录。</li><li>在终端输入 <code>codex plugin marketplace add</code>，加一个空格，拖入 codex 文件夹并回车。</li><li>在桌面插件目录安装「一技之长」，按提示复核并信任每日建议 Hook。</li></ol>
+  <div class="install-row">${prod('antigravity')}<a href="./antigravity-mac.zip" download class="black">${ui('download')}下载 Antigravity 插件</a></div>
+  <ol><li>启用插件后默认运行每日建议脚本。若只查手册，安装前把解压目录中的 hooks.json 移到插件目录外。选择 Finder「前往文件夹」并打开 <code>~/.gemini/config/plugins/</code>。</li><li>放入整个 agent-discovery 文件夹，不覆盖旧版。重启后到 Customizations → Installed 查看。每日建议需要 App 2.38 或更高版本。</li></ol>
+  <aside>${ui('info')}<span>每台 Mac 分别安装，记录仅留本机。请保留公司设备管理策略。若无法安装，可继续浏览网页版。两款插件均处于试用阶段。</span></aside>
+  <h3>装好后可以这样问</h3><p>请用一技之长的 guide，查查怎么让多个助手分工，给我一个例子和官方出处。</p>
+  <p><a class="textlink" href="./plugins.md" download>下载完整安装、更新和卸载说明 ${ui('download')}</a></p></div>`)
+}
+function about(){
+  openPanel(`${top('一技之长 · v0.1.0')}<div class="inside">
+    <h2 id="dialogTitle">关于手册</h2><p>面向 macOS 用户的独立中文指南，与两款工具的厂商没有隶属关系。用法依据官方文档整理，入口、权限和可用范围可能随版本变化。</p>
+    <h3>数据和隐私</h3><p>搜索和导入都在本地进行，浏览器记录与插件互相独立。安装包不会将聊天内容发送给本站。公司内部通知请在获准的本地副本中查阅。</p>
+    <h3>开放接口</h3><p><a href="./feed.json" download class="textlink">下载本版手册更新流</a>　<a href="./llms.txt" download class="textlink">下载智能体索引</a></p>
+    <h3>第三方许可</h3><pre>${esc($('#credits').content.textContent)}</pre></div>`)
+}
+function messages(){
+  const all=[...imported,...updates].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
+  const count=all.filter(v=>!read.has(v.id)).length
+  $('#dot').hidden=!count
+  if(page!=='messages') return
+  $('#inbox').innerHTML=`<div class="bar"><h2>消息中心<span id="totalNews">${count} 未读</span></h2>
+    <button data-act="read-all" class="light" ${count?'':'disabled'}>${ui('mail-open')}全部已读</button></div>
+    <p class="intro">手册更新随版本发布。也可以在本机导入已有通知，查看技能更新或监控消息。</p>
+    <div class="feed-tools"><button class="black" data-act="import">${ui('upload')}导入消息</button>
+    <a class="light" href="./example.json" download>下载模拟数据 ${ui('download')}</a>
+    ${imported.length?'<button data-act="clear-import">移除已导入消息</button>':''}</div>
+    <div class="feed-list">${all.map(m=>`<article class="feed ${read.has(m.id)?'read':''}">
+    <div class="feedtag"><span>${esc(m.kind)}</span>${esc(m.from)}<time>${new Date(m.date).toLocaleString('zh-CN',{hour12:false})}</time></div>
+    <h3>${esc(m.title)}</h3><p>${esc(m.text)}</p>
+    <div class="feed-actions">${m.guide?`<a href="#guide/${esc(m.guide)}" class="textlink">查看用法 ${ui('arrow-right')}</a>`:''}
+    <button data-id="${esc(m.id)}" data-act="read">${read.has(m.id)?'标为未读':'标为已读'}</button></div>
+    </article>`).join('')}</div>
+    <small>支持 JSON Feed 1.1 纯文本快照，每次一份，至多 100 条。浏览器只在本机保存导入内容。暂无实时连接。</small>`
+}
+let pending
+$('#importFeed').onchange=async e=>{
+  const file=e.target.files[0]; e.target.value=''
+  if(!file)return
+  try{
+    if(file.size>512*1024) throw Error('文件最大为 512 KB')
+    const doc=JSON.parse(await file.text())
+    const data=parseFeed(doc,true)
+    pending={version:doc.version,title:doc.title,items:doc.items.map(({id,title,content_text,date_published})=>({id,title,content_text,date_published}))}
+    openPanel(`${top('预览导入')}<div class="inside"><h2 id="dialogTitle">${esc(doc.title)}</h2>
+    <p>将保存 ${data.length} 条纯文本消息，仅在当前浏览器可见。${imported.length?'确认后替换上一份导入快照。':''}</p>
+    <ol>${data.slice(0,6).map(m=>'<li>'+esc(m.title)+'</li>').join('')}</ol></div>
+    <div class="actions"><button data-act="close">取消</button><button class="black" data-act="import-ok">确认导入</button></div>`)
+  }catch(err){toast(err instanceof SyntaxError?'无法解析 JSON 文件':err.message)}
+}
+function route(){
+  const target=location.hash.slice(1)
+  const id=target.startsWith('guide/')?target.slice(6):null
+  if(id&&byId.has(id)){
+    if(!$('#grid').children.length) render()
+    detail(byId.get(id)); return
+  }
+  closePanel()
+  const next=['favorites','messages'].includes(target)?target:'explore'
+  if(next!==page){page=next; reset();window.scrollTo(0,0)}
+  if(id) toast('未找到该条目，已返回手册')
+  render()
+}
+function render(){
+  document.title='一技之长 · AI 技能手册'
+  $('#hero').hidden=page!=='explore'
+  $('#inbox').hidden=page!=='messages'
+  $('#shelf').hidden=page==='messages'
+  document.querySelectorAll('nav a').forEach(a=>{
+    if(a.hash==='#'+page)a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  })
+  $('#heading').textContent=page==='favorites'?'我的收藏':'技能手册'
+  feature();controls();showCards();messages()
+}
+function reset(){app='all';cat='全部';mastery='all';query.value=''}
+function toggle(set,v){if(!set.delete(v))set.add(v)}
+async function copy(text,b){
+  try{await navigator.clipboard.writeText(text)}
+  catch{
+    const t=document.createElement('textarea');t.value=text;(panel.open?panel:document.body).append(t)
+    t.select()
+    const ok=document.execCommand('copy'); t.remove()
+    if(!ok){b.textContent='请手动复制';return}
+  }
+  const old=b.innerHTML; b.textContent='已复制'
+  setTimeout(()=>{if(b.isConnected)b.innerHTML=old},1600)
+}
+document.addEventListener('click',async e=>{
+  const file=e.target.closest('a[download]')
+  if(file && location.protocol==='file:' && $('#offlineFiles')){
+    const name=file.getAttribute('href').split('/').pop()
+    const bytes=JSON.parse($('#offlineFiles').textContent)[name]
+    if(bytes){
+      e.preventDefault()
+      const blob=new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:'application/octet-stream'})
+      const url=URL.createObjectURL(blob)
+      const anchor=document.createElement('a')
+      anchor.href=url; anchor.download=name; anchor.click()
+      setTimeout(()=>URL.revokeObjectURL(url),30000)
+      return
+    }
+  }
+  const a=e.target.closest('a[href^="#guide/"]')
+  if(a&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey){
+    e.preventDefault()
+    if(panel.open)history.replaceState(history.state,'',a.hash);else history.pushState({fromGuideList:true},'',a.hash);route();return
+  }
+  const b=e.target.closest('[data-act]')
+  if(!b)return
+  const {act, id}=b.dataset
+  switch(act){
+    case 'close':dismiss();break
+    case 'product':app=id;if(app!=='all')selected=app;feature();controls();showCards();break
+    case 'switch':selected=selected==='codex'?'antigravity':'codex';feature();break
+    case 'reset':reset();controls();showCards();break
+    case 'save':{
+      toggle(fav,id);persist()
+      document.querySelectorAll('[data-act="save"][data-id="'+id+'"]').forEach(el=>{
+        el.outerHTML=bookmark(byId.get(id),el.classList.contains('with-text'))
+      })
+      if(page==='favorites')showCards()
+      if(!panel.open&&disk)toast(fav.has(id)?'已加入我的收藏':'已取消收藏')
+      break
+    }
+    case 'learn':toggle(learned,current.id);persist();showCards()
+      b.setAttribute('aria-pressed',String(learned.has(current.id)))
+      b.innerHTML=ui('circle-check')+(learned.has(current.id)?'已掌握 · 撤销':'标记为已掌握');break
+    case 'copy':await copy(current.example,b);break
+    case 'link':await copy(location.protocol==="file:"?current.source:location.href,b);break
+    case 'read':toggle(read,id);persist();messages();break
+    case 'read-all': [ ...updates,...imported].forEach(m=>read.add(m.id)); persist();messages();break
+    case 'import': $('#importFeed').click();break
+    case 'import-ok': if(pending){saved.feed=pending;imported=parseFeed(pending,true);pending=null;closePanel();persist();messages()}break
+    case 'clear-import':
+      if(window.confirm('移除本浏览器中导入的消息？原始文件和内置更新会保留。')){
+        imported.forEach(m=>read.delete(m.id));imported=[];delete saved.feed;persist();messages()
+      }break
+    case 'about':about();break
+  }
+})
+$('#install').onclick=install
+panel.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
+panel.onclick=e=>{if(e.target===panel&&e.clientX!==0){
+  const rect=panel.getBoundingClientRect()
+  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dismiss()
+}}
+$('#controls').onchange=e=>{ if(e.target.id==='cat')cat=e.target.value;else mastery=e.target.value;showCards() }
+query.oninput=showCards
+document.addEventListener('keydown',e=>{
+  if(panel.open)return
+  if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&!['INPUT','SELECT'].includes(document.activeElement.tagName))){
+    e.preventDefault()
+    if(page==='messages'){history.pushState(null,'','#explore');route()}
+    query.focus();query.select()
+  }
+})
+window.addEventListener('hashchange',route)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)feature()})
+route()

@@ -1,0 +1,7 @@
+{
+  "agent-discovery-daily": {
+    "PreInvocation": [
+      { "type": "command", "command": "/bin/sh ./scripts/daily.sh antigravity", "timeout": 3 }
+    ]
+  }
+}
