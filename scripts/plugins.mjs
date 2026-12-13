@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { catalog } from '../src/catalog.mjs'
+import { existsSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -76,8 +77,11 @@ export function buildPlugins(sourceDir = join(root, 'content'), destination = jo
   const stage = mkdtempSync(join(destination, '.plugins-'))
   const outputs = []
   try {
+    const base=Object.fromEntries(Object.keys(products).map(k=>[k,cardsFor(k,sourceDir)]))
+    const path=join(sourceDir,'channel-v1.json')
+    const snapshot=existsSync(path)?catalog(base,JSON.parse(readFileSync(path,'utf8'))):base
     for (const [host, product] of Object.entries(products)) {
-      const cards = cardsFor(host, sourceDir)
+      const cards = snapshot[host]
       const codex = host === 'codex'
       const folder = join(stage, host)
       const plugin = join(folder, codex ? 'plugins' : '', name)

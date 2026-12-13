@@ -1,7 +1,8 @@
 ---
 import {readFileSync} from 'node:fs'
 import {buildSync} from 'esbuild'
-import {verify} from '../core.mjs'
+import {catalog} from '../catalog.mjs'
+import bundled from '../../content/channel-v1.json'
 import {validRepo} from '../release.mjs'
 import pkg from '../../package.json'
 import brand from '../brand.svg?raw'
@@ -16,7 +17,7 @@ const {version} = pkg
 const repository = process.env.AGENT_DISCOVERY_REPOSITORY || ''
 if (repository && !validRepo(repository)) throw Error('非法发布仓库名')
 const groups = {antigravity,codex}
-verify(groups)
+catalog(groups,bundled)
 const names = ('arrow-up-right arrow-right chevron-left chevron-right bookmark bookmark-check download search check circle-check x ' +
   'inbox sparkles book-open copy external-link sliders-horizontal bell plus upload mail-open command keyboard ' +
   'wand-sparkles zap users mouse-pointer-2 settings clock blocks square-terminal panels-top-left ' +
@@ -26,7 +27,7 @@ const icons = names.map(name=>{
   return '<symbol id="i-'+name+'" viewBox="0 0 24 24">'+svg.split(/<svg[^>]+>/)[1].split('</svg>')[0]+'</symbol>'
 }).join('')
 const script=buildSync({entryPoints:['src/app.mjs'], minify:true, bundle:true, write:false,target:'es2021',platform:'browser',legalComments:'inline'}).outputFiles[0].text
-const data=JSON.stringify({groups,news,pairs,version,repository}).replaceAll('<','\\u003c')
+const data=JSON.stringify({groups,bundled,news,pairs,version,repository}).replaceAll('<','\\u003c')
 const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFileSync('node_modules/'+fn,'utf8')).join('\n')
 ---
 <!doctype html>
@@ -76,6 +77,7 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
       <button data-act="about">关于与许可</button></footer>
     <dialog id="panel" aria-labelledby="dialogTitle"></dialog>
     <div id="toast" role="status" aria-live="polite" hidden></div>
+    <input hidden type="file" accept=".json,application/json" id="contentFile"/>
     <input hidden type="file" accept=".json,.feed,application/json,application/feed+json" id="importFeed"/>
     <template id="credits">{credit}</template>
     <script type="application/json" id="seed" is:inline set:html={data}></script>

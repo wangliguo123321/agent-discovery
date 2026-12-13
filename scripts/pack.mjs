@@ -1,10 +1,12 @@
 import {readFileSync, writeFileSync, copyFileSync, mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
+import {catalog} from '../src/catalog.mjs'
 import {parseFeed, verify} from '../src/core.mjs'
 const json = f=>JSON.parse(readFileSync(f,'utf8'))
 const {name,version}=json('package.json')
-const groups=Object.fromEntries(['codex','antigravity'].map(k=>[k,json('content/'+k+'.json')]))
+const base=Object.fromEntries(['codex','antigravity'].map(k=>[k,json('content/'+k+'.json')]))
+const groups=catalog(base,json('content/channel-v1.json'))
 const ids=verify(groups)
 const news=json('content/updates.json')
 for(const m of parseFeed(news)) if(m.guide&&!ids.has(m.guide))throw Error('消息指向未知条目')

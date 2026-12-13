@@ -1,20 +1,19 @@
 import {product, products, categories, pickDaily, parseFeed, searchIndex} from './core.mjs'
+import {startCatalog} from './catalog-view.mjs'
 import {startUpdates} from './update-view.mjs'
 const $ = (s) => document.querySelector(s)
-const {groups,news,pairs,repository,version}=JSON.parse($('#seed').textContent)
-const list=Array.from({length:Math.max(...Object.values(groups).map(v=>v.length))},(_,i)=>[groups.antigravity[i],groups.codex[i]]).flat().filter(Boolean)
-const byId=new Map(list.map(g=>[g.id,g]))
-const lookup=searchIndex(list)
+const {groups:base,bundled,news,pairs,repository,version}=JSON.parse($('#seed').textContent)
+let groups,byId,lookup,updates
 const panel=$('#panel'), query=$('#query')
 const key = 'yijizhichang.v1'
 let disk=true, saved={}
 try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}} catch{disk=false}
 function setOf(k){return new Set(Array.isArray(saved[k])?saved[k].filter(x=>typeof x==='string'):[])}
 const fav=setOf('favorites'), learned=setOf('learned'), read=setOf('read')
-const updates=parseFeed(news)
+const originalNews=parseFeed(news)
 let imported=[]
 try{if(saved.feed) imported=parseFeed(saved.feed,true)}catch{delete saved.feed}
-let page='explore', app='all', cat='全部', mastery='all', selected='antigravity', timer, returnFocus, current
+let page='explore', app='all', cat='全部', mastery='all', selected=saved.dailyTool==='codex'?'codex':'antigravity', timer, returnFocus, current
 const icons=['wand-sparkles','zap','users','mouse-pointer-2','settings','clock','blocks']
 const esc = v=> String(v).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))
 const ui = (i,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${i}"/></svg>`
@@ -101,7 +100,7 @@ function detail(g){
     <div class="example"><div><b>试一试</b><button data-act="copy">${ui('copy')}复制示例</button></div><p>${esc(g.example)}</p></div>
     <h3>如何确认生效</h3><p>${esc(g.check)}</p>
     <aside>${ui('info')}<span>${esc(g.note)}</span></aside>
-    ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>2026.12.13 查阅文档 · 未逐项实测</span></div></div>
+    ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>${(g.reviewed||"2026-12-13").replaceAll("-",".")} 查阅文档 · 未逐项实测</span></div></div>
     <div class="actions"><button data-act="link">${ui('link')}${location.protocol==='file:'?'复制官方链接':'复制链接'}</button>
     <button class="black" data-act="learn" aria-pressed="${learned.has(g.id)}">${ui('circle-check')}${learned.has(g.id)?'已掌握 · 撤销':'标记为已掌握'}</button></div>`)
 }
@@ -136,6 +135,23 @@ function about(){
     <h3>开放接口</h3><p><a href="./feed.json" download class="textlink">下载本版手册更新流</a>　<a href="./llms.txt" download class="textlink">下载智能体索引</a></p>
     <h3>第三方许可</h3><pre>${esc($('#credits').content.textContent)}</pre></div>`)
 }
+function rebuild(){
+  groups=channel.groups
+  const list=Array.from({length:Math.max(...Object.values(groups).map(v=>v.length))},(_,i)=>[groups.antigravity[i],groups.codex[i]]).flat().filter(Boolean)
+  byId=new Map(list.map(g=>[g.id,g]))
+  lookup=searchIndex(list)
+  const issue=channel.current
+  updates=issue===bundled?originalNews:[{
+    id:'catalog-'+issue.revision,from:'一技之长',kind:'技能内容',title:issue.title,
+    text:'第 '+issue.revision+' 期已同步，本期精选 '+issue.highlights.length+' 个用法。',guide:issue.highlights[0],date:issue.published+'T12:00:00'
+  },...originalNews]
+}
+const channel=startCatalog({base,bundled,repo:repository,esc,refresh:messages,changed:()=>{
+  rebuild()
+  render()
+  if(current)route()
+}})
+rebuild()
 const versions=startUpdates({repository,version,render:messages})
 function messages(){
   const all=[...imported,...updates].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
@@ -144,8 +160,8 @@ function messages(){
   if(page!=='messages') return
   $('#inbox').innerHTML=`<div class="bar"><h2>消息中心<span id="totalNews">${count} 未读</span></h2>
     <button data-act="read-all" class="light" ${count?'':'disabled'}>${ui('mail-open')}全部已读</button></div>
-    <p class="intro">手册更新随版本发布。也可以在本机导入已有通知，查看技能更新或监控消息。</p>
-    ${versions.html()}<div class="feed-tools"><button class="black" data-act="import">${ui('upload')}导入消息</button>
+    <p class="intro">技能和配置可以单独更新。软件升级与本地导入的通知分开管理。</p>
+    ${channel.html()}${versions.html()}<div class="feed-tools"><button class="black" data-act="import">${ui('upload')}导入消息</button>
     <a class="light" href="./example.json" download>下载模拟数据 ${ui('download')}</a>
     ${imported.length?'<button data-act="clear-import">移除已导入消息</button>':''}</div>
     <div class="feed-list">${all.map(m=>`<article class="feed ${read.has(m.id)?'read':''}">
@@ -234,8 +250,8 @@ document.addEventListener('click',async e=>{
   const {act, id}=b.dataset
   switch(act){
     case 'close':dismiss();break
-    case 'product':app=id;if(app!=='all')selected=app;feature();controls();showCards();break
-    case 'switch':selected=selected==='codex'?'antigravity':'codex';feature();break
+    case 'product':app=id;if(app!=='all'){selected=app;saved.dailyTool=selected;persist()}feature();controls();showCards();break
+    case 'switch':selected=selected==='codex'?'antigravity':'codex';saved.dailyTool=selected;persist();feature();break
     case 'reset':reset();controls();showCards();break
     case 'save':{
       toggle(fav,id);persist()
@@ -279,6 +295,14 @@ document.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('hashchange',route)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){feature(); versions.checkIfDue()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){feature(); versions.checkIfDue();channel.checkIfDue()}})
 route()
 versions.checkIfDue()
+channel.checkIfDue()
+// A tab left open through midnight still gets the next local day's recommendation.
+let displayedDay=new Date().toDateString()
+setInterval(()=>{
+  if(document.hidden || displayedDay===new Date().toDateString())return
+  displayedDay=new Date().toDateString()
+  feature();channel.checkIfDue()
+},60000)
