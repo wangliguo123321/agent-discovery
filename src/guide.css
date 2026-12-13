@@ -112,3 +112,27 @@
 .lesson .connect-guide{margin-top:20px;font-size:14px}
 #first-use .i,.connect-guide .i{height:15px;width:15px}
 @media(max-width:790px){#back-start.black{font-size:13px;min-height:36px;padding:0 12px}#back-start .i{display:none}#first-use{font-size:13px;line-height:1.7}}
+
+.single-try,.return-guide{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-size:14px}
+.single-try{margin:16px 0;border-radius:12px;background:#fff6e9;padding:14px 16px;color:#67492f}
+.single-try b{color:#973515}
+.single-try .light{min-height:36px;padding:0 12px;font-size:13px}
+.single-try details[open]{width:100%}
+.single-try summary{cursor:pointer;font-size:13px}
+.single-try p{margin-bottom:0}
+.return-guide{margin-top:10px}
+.return-guide .step-result{margin:0}
+#featured .cycle button{padding:0 12px;width:auto;height:36px;gap:6px;border-radius:18px;font-size:13px;font-weight:600}
+.empty button{margin:4px}
+#meta:focus{outline:none}
+#meta{scroll-margin-top:15px;flex-wrap:wrap}
+.try-tag{font-size:12px;line-height:1.4;color:#99501d;margin-right:auto}
+@media(max-width:530px){
+  #featured .cycle button{height:35px;font-size:12px;gap:3px;padding-inline:8px}
+  #featured .cycle .i{width:13px}
+}
+@media(max-width:360px){
+  #featured .cycle .i{display:none}
+  #featured .cta .black{padding-inline:7px}
+}
+@media(max-width:350px){#featured .cta .black .i{display:none}}

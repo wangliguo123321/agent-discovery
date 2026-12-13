@@ -59,6 +59,7 @@ npm run test:ui
 node scripts/verify-content.mjs
 node scripts/verify-feedback.mjs
 node scripts/verify-welcome.mjs
+node scripts/verify-journey.mjs
 node scripts/verify-guides.mjs
 npm run release:check
 ```

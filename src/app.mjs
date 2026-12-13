@@ -1,5 +1,6 @@
 import {guideParts,alternatives,matchesEntry,terminalOnly,isSlash} from './guide.mjs'
 import {startWelcome} from './start.mjs'
+import {trialText} from './connect.mjs'
 import {product, products, categories, pickDaily, parseFeed, searchIndex} from './core.mjs'
 import {topics,topicsFor,dailyPool} from './topics.mjs'
 import {startFeedback} from './feedback.mjs'
@@ -54,9 +55,7 @@ function feature(){
     <div class="desc">${prod(selected)}<i></i>${esc(g.command)}${terminalOnly(g)?' · 仅终端':''}</div>
     <p>${esc(g.summary)}</p>
     <div class="cta"><a class="black" href="#guide/${g.id}">了解这项能力 ${ui('arrow-up-right')}</a>${bookmark(g,true)}</div>
-    <div class="cycle"><button data-act="switch" aria-label="上一条每日一技">${ui('chevron-left')}</button>
-    <b>${selected==='antigravity'?1:2} <span>/ 2</span></b>
-    <button data-act="switch" aria-label="下一条每日一技">${ui('chevron-right')}</button></div>`
+    <div class="cycle"><button data-act="switch">看 ${selected==='antigravity'?'Codex':'Antigravity'} ${ui('arrow-right')}</button></div>`
 }
 const chip = (act,k,name,active)=>`<button data-act="${act}" data-id="${k}" aria-pressed="${active}">${name}</button>`
 function purpose(){
@@ -76,10 +75,22 @@ function card(g){
     <div class="row"><span class="badge c${i}">${ui(icons[i])}</span>${prod(product(g))}<span class="sep">/</span><span class="category">${terminalOnly(g)?'仅终端':g.category}</span>${bookmark(g)}</div>
     <h3><a href="#guide/${g.id}">${esc(g.title)}</a></h3>
     <p>${esc(g.summary)}</p>
-    <div class="bottom">${cmd(g)}${learned.has(g.id)?`<span class="mastered">${ui('circle-check')}已掌握</span>`:''}${ui('arrow-up-right')}</div></article>`
+    <div class="bottom">${cmd(g)}${learned.has(g.id)?`<span class="mastered">${ui('circle-check')}已掌握</span>`:trialText(g)?'<span class="try-tag">可单次试用</span>':''}${ui('arrow-up-right')}</div></article>`
+}
+function noResults(matches,noFav){
+  const more=page==='favorites'?matches.filter(g=>fav.has(g.id)):matches
+  const host=app==='all'?'':products[app]
+  const hint=host&&more.length&&!more.some(g=>product(g)===app)?'匹配项在另一款工具里。':'当前筛选隐藏了这些条目。'
+  const terms=app==='codex'?['写周报','/plan','侧聊']:app==='antigravity'?['多个助手分工','/learn','查额度']:['新手入门','写周报','多个助手分工']
+  if(noFav)return `<div class="empty">${ui('bookmark')}<h3>还没有收藏</h3><p>点技能卡片右上角的书签，就能在这里找到它。</p><a href="#explore" class="black">去发现技能</a></div>`
+  const other=more.length&&query.value.trim()
+  return `<div class="empty">${ui('search')}<h3>${other?'还有 '+more.length+' 条相关用法':'没有找到匹配的用法'}</h3>
+    <p>${other?hint:page==='favorites'?'试试其他关键词，或回到手册查看全部用法。':'换个说法试试，点下方任务可以重新搜索。'}</p>
+    ${other?'<button data-act="broaden" class="black">保留搜索，放宽筛选</button>':page==='favorites'?'<button data-act="reset" class="light">查看全部收藏</button>':terms.map(t=>`<button class="light" data-act="suggest" data-id="${t}">${t}</button>`).join('')}</div>`
 }
 function showCards(){
-  const results=dailyPool(lookup(query.value),page==='explore'?topic:'全部').filter(g=>matchesEntry(g,entry)&&(app==='all'||app===product(g))&&(cat==='全部'||cat===g.category)&&(page!=='favorites'||fav.has(g.id))&&(mastery==='all'||(mastery==='done')===learned.has(g.id)))
+  const matches=lookup(query.value)
+  const results=dailyPool(matches,page==='explore'?topic:'全部').filter(g=>matchesEntry(g,entry)&&(app==='all'||app===product(g))&&(cat==='全部'||cat===g.category)&&(page!=='favorites'||fav.has(g.id))&&(mastery==='all'||(mastery==='done')===learned.has(g.id)))
   $('#total').textContent=results.length
   $('#meta').innerHTML=((page==='explore' && topic!=='全部')||query.value.trim()||entry!=='all'||app!=='all'||cat!=='全部'||mastery!=='all')?
     `<span>找到 ${results.length} 个用法</span><button data-act="reset">清除筛选 ${ui('x')}</button>`:''
@@ -88,8 +99,7 @@ function showCards(){
   $('#archived').innerHTML=retained.length?`<p>另有 ${retained.length} 条收藏暂不适用，已保留学习记录。</p>${retained.map(id=>`<a class="textlink" href="#guide/${id}">${esc(channel.view().all.get(id).title)} ↗</a>`).join('')}`:''
   $('#grid').innerHTML=results.map(card).join('') ||
     (retained.length && !query.value && app==='all' && entry==='all' && cat==='全部' && mastery==='all' ? '' :
-    `<div class="empty">${ui(noFav?'bookmark':'search')}<h3>${noFav?'还没有收藏':'没有找到匹配的用法'}</h3><p>${noFav?'点技能卡片右上角的书签，就能在这里找到它。':'试试「侧聊」「并行」或「/learn」，也可以清除筛选。'}</p>
-    ${noFav?'<a href="#explore" class="black">去发现技能</a>':'<button data-act="reset" class="black">显示全部</button>'}</div>`)
+    noResults(matches,noFav))
 }
 function top(title){
   return `<div class="paneltop"><b>${title}</b><button data-act="close" class="close" aria-label="关闭">${ui('x')}</button></div>`
@@ -119,12 +129,14 @@ function compareChoices(g){
 function detail(g){
   const {scenario,access,steps}=guideParts(g)
   const related=compareChoices(g)
+  const trial=trialText(g)
   current=g
   document.title=g.title+' · 一技之长'
   openPanel(`${top(prod(product(g))+'<span class="sep">/</span>'+g.category+(terminalOnly(g)?' · 仅终端':''))}
     <div class="inside lesson"><div class="guide-entry">${cmd(g)}${isSlash(g)?'<span>斜杠命令</span>':''}${related?'<button data-act="compare-options">相近能力怎么选 ↓</button>':''}</div>
     <div class="detailtitle"><h2 id="dialogTitle">${esc(g.title)}</h2>${bookmark(g)}</div>
     <p class="lead">${esc(g.summary)}</p>
+    ${trial?`<div class="single-try"><b>先试一次</b><span>用虚构材料体验结果，无需安装，不会创建定时任务。</span><button class="light" data-act="trial">${ui('copy')}复制单次试用</button><details><summary>查看试用内容</summary><p>${esc(trial)}</p></details></div>`:''}
     ${channel.view().note(g.id)}
     ${scenario?`<h3>什么时候用</h3><p class="scenario">${esc(scenario)}</p>`:''}
     ${access?`<div class="access"><b>使用前提</b><span>${esc(access)}</span></div>`:''}
@@ -132,9 +144,9 @@ function detail(g){
     <h3>怎么看出它生效了</h3><p>${esc(g.check)}</p>
     <aside>${ui('info')}<span>${esc(g.note)}</span></aside>
     ${related}
-    <details class="example"><summary>看一个例子<span>可选，按自己的任务改写</span>${ui('chevron-right')}</summary>
-      <p>${esc(g.example)}</p><button data-act="copy">${ui('copy')}复制示例</button></details>
-    <a href="#start" data-connect="${product(g)}" class="connect-guide">想在对话里问？让 ${products[product(g)]} 查这本手册 ${ui('arrow-up-right')}</a>
+    <details class="example"><summary>${trial?'创建定时任务的示例':'看一个例子'}<span>${trial?'发送后会安排任务，运行会消耗助手用量':'可选，按自己的任务改写'}</span>${ui('chevron-right')}</summary>
+      <p>${esc(g.example)}</p><button data-act="copy">${ui('copy')}${trial?'复制创建定时任务的请求':'复制示例'}</button></details>
+    <a href="#start/${g.id}" data-connect="${product(g)}" class="connect-guide">接入 ${products[product(g)]}，在对话中问这条用法 ${ui('arrow-up-right')}</a>
     <div class="guide-topics">${topicsFor(g).map(t=>`<span>${esc(t)}</span>`).join('')}<button data-act="feedback" data-id="${g.id}">反馈这条用法 ↗</button></div>
     ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>${(g.reviewed||"2026-12-13").replaceAll("-",".")} 查阅文档 · 未逐项实测</span></div></div>
     <div class="actions"><button data-act="link">${ui('link')}${location.protocol==='file:'?'复制官方链接':'复制链接'}</button>
@@ -147,10 +159,25 @@ function closePanel(){
 }
 function dismiss(){
   if(location.hash.startsWith('#guide/')){
-    if(history.state?.fromGuideList){history.back();return}
+    const depth=history.state?.guideDepth
+    if(Number.isSafeInteger(depth)&&depth>0){history.go(-depth);return}
     history.replaceState(null,'','#'+page)
   }
   closePanel(); document.title='一技之长 · AI 技能手册'
+}
+// Keep the exact reading position on the entry being left. Back moves one
+// lesson at a time, while Close exits the entire comparison to the list.
+function navigate(hash){
+  const previous=history.state||{}
+  const reading=panel.open&&location.hash.startsWith('#guide/')
+  history.replaceState({...previous,listY:window.scrollY,panelY:reading?panel.scrollTop:0},'',location.href)
+  const state={}
+  if(hash.startsWith('#guide/')){
+    state.basePage=page
+    if(!reading||previous.guideDepth)state.guideDepth=reading?previous.guideDepth+1:1
+  }
+  history.pushState(state,'',hash)
+  route()
 }
 
 function install(){
@@ -233,6 +260,11 @@ $('#importFeed').onchange=async e=>{
 function route(){
   const target=location.hash.slice(1)
   const id=target.startsWith('guide/')?target.slice(6):null
+  const restored=history.state
+  if(id&&restored?.basePage&&page!==restored.basePage){
+    page=restored.basePage
+    render()
+  }
   if(id && !byId.has(id) && channel.view().all.has(id)){
     if(!$('#grid').children.length)render()
     current={id}
@@ -244,13 +276,25 @@ function route(){
   }
   if(id&&byId.has(id)){
     if(!$('#grid').children.length) render()
-    detail(byId.get(id)); return
+    detail(byId.get(id))
+    if(restored?.panelY)panel.scrollTop=restored.panelY
+    return
   }
   closePanel()
-  const next=target==='start'?'start':['favorites','messages','feedback'].includes(target)?target:'explore'
-  if(next!==page){page=next; reset();window.scrollTo(0,0)}
+  const [routeName,params]=target.split('?')
+  const lesson=routeName.startsWith('start/')?byId.get(routeName.slice(6)):null
+  const next=routeName==='start'||lesson?'start':['favorites','messages','feedback'].includes(target)?target:'explore'
+  if(next==='start'){
+    const tool=new URLSearchParams(params).get('tool')
+    welcome.open(Object.hasOwn(products,tool)?tool:lesson?product(lesson):selected,lesson)
+  }
+  if(next!==page){
+    if(![page,next].every(k=>k==='start'||k==='explore')&&!target.startsWith('feedback'))reset()
+    page=next;window.scrollTo(0,0)
+  }
   if(id) toast('未找到该条目，已返回手册')
   render()
+  if(Number.isFinite(restored?.listY))window.scrollTo(0,restored.listY)
 }
 function render(){
   const starting=page==='start'
@@ -286,8 +330,6 @@ async function copy(text,b){
   setTimeout(()=>{if(b.isConnected)b.innerHTML=old},1600)
 }
 document.addEventListener('click',async e=>{
-  const connect=e.target.closest('a[href="#start"]')
-  if(connect) welcome.select(connect.dataset.connect||selected)
   const file=e.target.closest('a[download]')
   if(file && location.protocol==='file:' && $('#offlineFiles')){
     const name=file.getAttribute('href').split('/').pop()
@@ -303,10 +345,10 @@ document.addEventListener('click',async e=>{
     }
   }
   if(e.target.closest('nav a[href="#feedback"]'))feedback.focus()
-  const a=e.target.closest('a[href^="#guide/"]')
+  const a=e.target.closest('a[href^="#guide/"],a[data-connect]')
   if(a&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey){
     e.preventDefault()
-    if(panel.open)history.replaceState(history.state,'',a.hash);else history.pushState({fromGuideList:true},'',a.hash);route();return
+    navigate(a.hash);return
   }
   const b=e.target.closest('[data-act]')
   if(!b)return
@@ -321,13 +363,25 @@ document.addEventListener('click',async e=>{
       }
       break
     case 'feedback':
-      closePanel();history.replaceState(null,'','#feedback');route();feedback.focus(id);break
+      navigate('#feedback');feedback.focus(id);break
     case 'product':app=id;if(app!=='all'){selected=app;saved.dailyTool=selected;persist()}feature();controls();showCards();break
     case 'switch':
       selected=selected==='codex'?'antigravity':'codex';saved.dailyTool=selected;persist();feature()
       if(app!=='all'){app=selected;controls();showCards()}
       break
-    case 'reset':if(page==='explore'&&topic!=='全部'){topic=saved.dailyTopic='全部';persist();feature()}reset();controls();showCards();break
+    case 'broaden':
+    case 'suggest':
+    case 'reset':{
+      const text=act==='broaden'?query.value:act==='suggest'?id:''
+      const tool=app
+      if(page==='explore'&&topic!=='全部'){topic=saved.dailyTopic='全部';persist();feature()}
+      reset()
+      query.value=text
+      if(act==='suggest')app=tool
+      controls();showCards()
+      if(text)showResults()
+      break
+    }
     case 'save':{
       toggle(fav,id);persist()
       document.querySelectorAll('[data-act="save"][data-id="'+id+'"]').forEach(el=>{
@@ -347,6 +401,7 @@ document.addEventListener('click',async e=>{
       break
     }
     case 'copy':await copy(current.example,b);break
+    case 'trial':await copy(trialText(current),b);break
     case 'link':await copy(location.protocol==="file:"?current.source:location.href,b);break
     case 'read':toggle(read,id);persist();messages();break
     case 'read-all': [ ...updates,...imported].forEach(m=>read.add(m.id)); persist();messages();break
@@ -367,6 +422,13 @@ panel.onclick=e=>{if(e.target===panel&&e.clientX!==0){
 }}
 $('#controls').onchange=e=>{ if(e.target.id==='entry')entry=e.target.value;else if(e.target.id==='cat')cat=e.target.value;else mastery=e.target.value;showCards() }
 query.oninput=showCards
+function showResults(){
+  if(!query.value.trim())return
+  $('#meta').focus({preventScroll:true})
+  $('#meta').scrollIntoView({block:'nearest'})
+  if($('#grid').getBoundingClientRect().top>innerHeight-160)$('#meta').scrollIntoView({block:'start'})
+}
+query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)showResults()}
 document.addEventListener('keydown',e=>{
   if(panel.open||e.isComposing||e.target.isContentEditable||e.target.tagName==='TEXTAREA')return
   if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&!['INPUT','SELECT'].includes(document.activeElement.tagName))){

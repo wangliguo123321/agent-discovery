@@ -25,6 +25,7 @@ case "$op" in
   status|due|check) mode=''; [ "$#" = 2 ] || exit 2 ;;
   *) die '可用操作 install、check、due、apply、status、reminders。' ;;
 esac
+if [ "$op" = install ] && [ "$mode" = keep ]; then mode=''; fi
 case "$mode" in weekly|manual|'') ;; *) die '仅支持 weekly 或 manual。' ;; esac
 case "${HOME:-}" in ''|/|*/|*/../*|*/./*|*/..|*/.) die '无效主目录。' ;; /*) ;; *) exit 2 ;; esac
 directory "$HOME" || conflict

@@ -305,3 +305,18 @@ mac('offline and corrupt responses never create a partial install or overwrite a
   run('apply',digest,'manual')
   assert.deepEqual(snapshot(),before)
 })
+
+mac('website default keeps existing reminder preferences, including after an update',t=>{
+  const {run,initial,publish,dest}=fixture(t)
+  okay(run('install','keep',initial))
+  const mode=()=>read(join(dest,'.mode')).trim()
+  assert.equal(mode(),'manual')
+  okay(run('reminders','weekly'))
+  okay(run('install','keep',initial))
+  assert.equal(mode(),'weekly')
+  const digest=publish(5)
+  const preview=okay(run('install','keep',digest))
+  assert.match(preview.output,/weekly/)
+  okay(run('apply',digest))
+  assert.equal(mode(),'weekly')
+})

@@ -70,14 +70,14 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
       </div>
       <section id="shelf">
         <div id="first-use" hidden>
-          <span>第一次来？<b>点卡片看用法</b>，无需安装。想在对话里直接问？</span>
-          <a href="#start">把手册交给助手 <svg class="i"><use href="#i-arrow-up-right"/></svg></a>
+          <span><b>第一次来？</b> 选工具、搜任务，点卡片看用法。无需安装。</span>
+          <a href="#start">想在助手里直接问？ <svg class="i"><use href="#i-arrow-up-right"/></svg></a>
         </div>
         <div class="bar">
           <h2><span id="heading">技能手册</span><span id="total"></span></h2>
           <label class="search">
             <svg class="i"><use href="#i-search"/></svg>
-            <input type="search" id="query" placeholder="搜索技能、命令或场景" aria-label="搜索技能、命令或场景" autocomplete="off"/>
+            <input type="search" id="query" placeholder="搜任务或命令，如「写周报」" aria-label="搜索技能、命令或场景" autocomplete="off" enterkeyhint="search"/>
             <kbd>⌘ K</kbd>
           </label>
         </div>
@@ -85,13 +85,13 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
           <div id="controls"></div>
           <div id="interests" role="group" aria-label="推荐用途"></div>
         </div>
-        <div id="meta"></div>
+        <div id="meta" role="status" aria-live="polite" tabindex="-1"></div>
         <div id="archived"></div>
         <div id="grid" aria-label="技能列表"></div>
       </section>
       <section id="feedback" hidden></section>
       <section id="inbox" hidden></section>
-      <noscript>请将下载包中的 START.md 发给 Codex 或 Antigravity，说“帮我装好一技之长，试一份周报”。</noscript>
+      <noscript>请开启 JavaScript 使用手册。也可以下载 <a href="./llms.txt">用法索引</a> 阅读。</noscript>
     </main>
     <footer class="wrap"><span>一技之长 <small>v{version}</small></span><span>收藏和学习进度仅保存在当前浏览器</span>
       <button data-act="about">关于与许可</button></footer>

@@ -131,3 +131,19 @@
   .send-to{font-size:14px;padding:0 10px;gap:5px}
   .start-action{gap:9px}
 }
+.mention{color:#a83b10;font-family:ui-monospace,monospace}
+.welcome-heading .textlink{font-size:inherit}
+.setup-title{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.setup-title .textlink,.quick-example button{font-size:13px;min-height:30px}
+.setup-title .i,.quick-example .i{width:15px}
+.quick-example{margin-top:6px}
+.copy-warning{margin-top:12px;padding:10px 12px;border-left:3px solid #ce590e;background:#fff5e6;color:#86340c;border-radius:4px;font-size:14px;line-height:1.6}
+#welcome .host-choice{margin-bottom:19px}
+#welcome .weekly-check{margin-top:14px}
+#welcome .start-action{margin-top:14px}
+@media(max-width:670px){
+  .setup-title .textlink{font-size:12px}
+  .setup-title{gap:3px}
+  .setup-title .i{display:none}
+  .welcome-heading{margin-bottom:12px}
+}

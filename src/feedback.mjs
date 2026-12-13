@@ -158,7 +158,7 @@ export function startFeedback({version,repository,render,toast,titleFor}){
         <button class="light" data-fb="copy" ${rows.length?'':'disabled'}>复制匿名摘要</button>
         <button class="light" data-fb="export" ${rows.length?'':'disabled'}>导出 JSON</button>
       </div></div>
-      <p class="fb-intro">同一工具、用法和问题会合并计数。可记下处理过程。不会收集对话或错误原文，处理笔记不会写入摘要或导出文件。</p>
+      <p class="fb-intro">反馈只记在此浏览器，维护者不会自动收到。要请人协助，请复制匿名摘要，核对后自行分享。重复问题会合并计数，处理笔记仅本机可见。</p>
       ${disk?'':'<p role="alert" class="fb-warning">无法使用本地存储。离开页面前请先导出记录。</p>'}
       <div class="fb-form">
         ${id?`<div class="fb-target">关联用法 <b>${esc(titleFor(id)||id)}</b>${button('detach','取消关联')}</div>`:''}
