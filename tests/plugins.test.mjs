@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { readArchive } from '../scripts/archive.mjs'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -49,7 +50,7 @@ test('each ZIP contains one self-contained skill, the proper manifest and a nati
   assert.equal(market.name, 'agent-discovery-local')
   assert.equal(join(release, 'codex', market.plugins[0].source.path), paths.codex)
   for (const host of hosts) {
-    const archive = execFileSync('unzip', ['-Z1', join(release, host + '-mac.zip')], { encoding: 'utf8' })
+    const archive = Object.keys(readArchive(readFileSync(join(release, host + '-mac.zip')))).join('\n')
     assert.match(archive, /agent-discovery\/plugin\.json/)
     if (host === 'codex') {
       assert.match(archive, /codex\/\.agents\/plugins\/marketplace\.json/)
@@ -76,7 +77,8 @@ test('actual archives support guide → 分工 → host-specific example, check 
   for (const host of hosts) {
     const zip = join(release, host + '-mac.zip')
     const guide = (host === 'codex' ? 'codex/plugins/' : '') + 'agent-discovery/skills/guide/'
-    const read = file => execFileSync('unzip', ['-p', zip, guide + file], { encoding: 'utf8' })
+    const contents = readArchive(readFileSync(zip))
+    const read = file => contents[guide + file].toString('utf8')
     assert.match(read('SKILL.md'), /references\/index\.md/)
     const index = read('references/index.md')
     const entry = index.split('\n').find(s => s.includes('分工')) || index.split('\n').find(s=>s.startsWith('- ['))
@@ -87,7 +89,7 @@ test('actual archives support guide → 分工 → host-specific example, check 
     assert.match(article, /## 怎么验证/)
     const data = name => json(new URL('../content/' + name + '.json', import.meta.url))
     const cards = catalog({codex:data('codex'),antigravity:data('antigravity')},data('channel-v2'))[host]
-    const dailyTips=JSON.parse(execFileSync('unzip',['-p',zip,(host==='codex'?'codex/plugins/':'')+'agent-discovery/scripts/tips.json'],{encoding:'utf8'}))
+    const dailyTips=JSON.parse(contents[(host==='codex'?'codex/plugins/':'')+'agent-discovery/scripts/tips.json'])
     assert.deepEqual(dailyTips.map(t=>t.title),cards.map(g=>g.title))
     assert.deepEqual(dailyTips.map(t=>t.topics),cards.map(topicsFor))
     for (const topic of topics) {

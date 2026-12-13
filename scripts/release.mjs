@@ -1,4 +1,4 @@
-import {execFileSync} from 'node:child_process'
+import {readArchive} from './archive.mjs'
 import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync,existsSync,readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -33,8 +33,6 @@ const sums=parts=>Object.entries(parts).map(([name,b])=>digest(b)+'  '+name+'\n'
 const packDir=pageMode?folder:'release'
 const packagesByName=Object.fromEntries(files.map(name=>[name,readFileSync(packDir+'/'+name)]))
 const checksums=sums(packagesByName)
-const unzip=(zip,...args)=>execFileSync('unzip',args.map(arg=>arg==='ZIP'?packDir+'/'+zip:arg),{maxBuffer:16*1024*1024})
-const entry=(zip,path)=>unzip(zip,'-p','ZIP',path)
 if(pageMode){
   const live=inspectRelease(repo,json('release/latest.json'))
   assert.equal(live.version,version,'仅允许部署当前正式 Latest')
@@ -42,17 +40,17 @@ if(pageMode){
   assert.equal(readFileSync(folder+'/SHA256SUMS','utf8'),checksums)
 }
 const siteNames=['index.html','plugins.md','example.json','feed.json',codex,antigravity,'llms.txt','START.md','yiji-mac.zip']
-assert.deepEqual(unzip(mac,'-Z1','ZIP').toString().trim().split('\n').sort(),[...siteNames,'SHA256SUMS'].sort())
-const site=Object.fromEntries(siteNames.map(name=>[name,entry(mac,name)]))
-site.SHA256SUMS=entry(mac,'SHA256SUMS')
+const site=readArchive(packagesByName[mac])
+assert.deepEqual(Object.keys(site).sort(),[...siteNames,'SHA256SUMS'].sort())
 assert.equal(site.SHA256SUMS.toString(),sums(Object.fromEntries(siteNames.map(n=>[n,site[n]]))),'合集内校验失败')
 for(const [name,paths] of [
   [codex,['codex/plugins/agent-discovery/plugin.json','codex/plugins/agent-discovery/.codex-plugin/plugin.json']],
   [antigravity,['agent-discovery/plugin.json']]
 ]){
   assert.ok(site[name].equals(packagesByName[name]),'手册与独立插件不一致 '+name)
+  const plugin=readArchive(packagesByName[name])
   for(const path of paths){
-    const manifest=JSON.parse(entry(name,path))
+    const manifest=JSON.parse(plugin[path])
     assert.equal(manifest.version,version)
     assert.equal(manifest.name,'agent-discovery')
   }

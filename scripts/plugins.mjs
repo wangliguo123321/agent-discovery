@@ -1,5 +1,5 @@
 import {guideParts} from '../src/guide.mjs'
-import { execFileSync } from 'node:child_process'
+import { archive } from './archive.mjs'
 import { catalog } from '../src/catalog.mjs'
 import { topicsFor } from '../src/topics.mjs'
 import { existsSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -125,8 +125,7 @@ export function buildPlugins(sourceDir = join(root, 'content'), destination = jo
       }
       writeFileSync(join(refs, 'index.md'), index.join('\n') + '\n')
       const zip = host + '-mac.zip'
-      execFileSync('zip', ['-q', '-X', '-r', resolve(stage, zip), codex ? host : name],
-        { cwd: codex ? stage : folder })
+      writeFileSync(join(stage, zip), archive(codex ? stage : folder, [codex ? host : name]))
       outputs.push(host, zip)
     }
     for (const item of outputs) {

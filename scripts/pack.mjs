@@ -1,7 +1,7 @@
 import {packHandoff} from './handoff.mjs'
 import {readFileSync, writeFileSync, copyFileSync, mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {execFileSync} from 'node:child_process'
+import {archive} from './archive.mjs'
 import {allCards,catalog} from '../src/catalog.mjs'
 import {parseFeed, verify} from '../src/core.mjs'
 const json = f=>JSON.parse(readFileSync(f,'utf8'))
@@ -34,6 +34,6 @@ writeFileSync('dist/index.html',html.replace('</body>',block+'</body>'))
 writeFileSync('dist/SHA256SUMS' ,list.map(f=>createHash('sha256').update(readFileSync('dist/'+f)).digest('hex')+'  '+f).join('\n')+'\n')
 mkdirSync('release',{recursive:true})
 const filename=`${name}-mac-v${version}.zip`
-const result=execFileSync('zip',['-X','-q','-',...list,'SHA256SUMS'],{cwd:'dist',maxBuffer:16777216})
+const result=archive('dist',[...list,'SHA256SUMS'])
 writeFileSync('release/'+filename,result)
 console.log('手册和双端安装包',filename,ids.size,'条')

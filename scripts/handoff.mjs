@@ -1,7 +1,7 @@
 import {guideMarkdown} from '../src/guide.mjs'
 import {instructions} from '../src/handoff-text.mjs'
 import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync} from 'node:fs'
-import {execFileSync} from 'node:child_process'
+import {archive} from './archive.mjs'
 import {join,dirname,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
@@ -85,7 +85,7 @@ export function packHandoff(out){
     mkdirSync(join(base,'scripts'))
     copyFileSync(join(root,'scripts/setup-yiji.sh'),join(base,'scripts/setup-yiji.sh'))
     writeFileSync(join(out,'START.md'),start)
-    writeFileSync(join(out,'yiji-mac.zip'),execFileSync('zip',['-q','-X','-r','-','yiji'],{cwd:dir}))
+    writeFileSync(join(out,'yiji-mac.zip'),archive(dir,['yiji']))
   }finally{rmSync(dir,{recursive:true,force:true})}
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){

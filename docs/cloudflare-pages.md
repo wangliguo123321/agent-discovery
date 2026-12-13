@@ -13,7 +13,7 @@
 | 构建输出目录 | `dist` |
 | 构建环境 | v3，Node 24 由 .node-version 指定。设置 `SKIP_DEPENDENCY_INSTALL=1` 避免重复安装 |
 
-不要配置 GitHub 令牌、模型密钥或 `AGENT_DISCOVERY_REPOSITORY`。构建需要 zip、unzip 和锁文件中的开发依赖。保持静态站点，不接入 Functions、数据库或付费服务。可在 [Pages 限额](https://developers.cloudflare.com/pages/platform/limits/) 查看构建次数限制。
+不要配置 GitHub 令牌、模型密钥或 `AGENT_DISCOVERY_REPOSITORY`。构建使用锁文件内的开发依赖 fflate 生成和校验压缩包，Mac 上再用系统解压工具验证。保持静态站点，不接入 Functions、数据库或付费服务。可在 [Pages 限额](https://developers.cloudflare.com/pages/platform/limits/) 查看构建次数限制。
 
 ## 平时更新
 
