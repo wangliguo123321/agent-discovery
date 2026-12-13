@@ -14,6 +14,7 @@ body:
         - Codex
         - Antigravity
         - 消息中心
+        - 反馈工作台
     validations:
       required: true
   - type: input

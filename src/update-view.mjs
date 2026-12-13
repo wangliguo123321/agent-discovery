@@ -1,7 +1,7 @@
 import {validRepo, checkLatest, shouldCheck, newer, releaseURL} from './release.mjs'
 
 // This component never imports the local inbox, card history or chat data.
-export function startUpdates({repository:repo,version,render}){
+export function startUpdates({repository:repo,version,render,report=()=>{}}){
   if(!validRepo(repo))return {html:()=>'',visible:()=>false,checkIfDue:()=>{}}
   const key='agent-discovery.release.v1.'+repo
   let state={}, pending=false, status='', canSave=true
@@ -13,7 +13,7 @@ export function startUpdates({repository:repo,version,render}){
   } catch{canSave=false;state={}}
   function save(){
     try {localStorage.setItem(key,JSON.stringify(state))}
-    catch {canSave=false;state.enabled=false}
+    catch {canSave=false;state.enabled=false;report('storage')}
   }
   const visible=()=>Boolean(state.latest && state.latest!==state.ignored)
   function html(){
@@ -39,6 +39,7 @@ export function startUpdates({repository:repo,version,render}){
       if(!state.latest)status='当前手册无需更新。'
     } catch {
       // A stale or withdrawn version must not retain an active update link.
+      report('version-check')
       state.latest=null
       status='暂时无法确认新版。请稍后重试，当前手册可以继续用。'
     } finally {pending=false;save();render()}

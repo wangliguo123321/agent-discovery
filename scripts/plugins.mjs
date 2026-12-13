@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { catalog } from '../src/catalog.mjs'
+import { topicsFor } from '../src/topics.mjs'
 import { existsSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -109,13 +110,15 @@ export function buildPlugins(sourceDir = join(root, 'content'), destination = jo
       for (const file of ['daily.sh', 'suggest.js']) {
         copyFileSync(join(root, 'plugins/common', file), join(scripts, file))
       }
-      const tips = cards.map(({ title, summary, command }) => ({ title, summary, command }))
+      const tips = cards.map(card => ({
+        title: card.title, summary: card.summary, command: card.command, topics: topicsFor(card)
+      }))
       writeFileSync(join(scripts, 'tips.json'), JSON.stringify(tips, null, 2) + '\n')
       writeFileSync(join(skillDir, 'SKILL.md'), skill(product))
       const index = ['# ' + product + ' · 离线手册 v' + version, '']
       for (const card of cards) {
         index.push('- [' + card.title + '](' + card.id + '.md) · ' +
-          [card.category, card.command, ...card.keywords].join(' / '))
+          [card.category, ...topicsFor(card), card.command, ...card.keywords].join(' / '))
         writeFileSync(join(refs, card.id + '.md'), article(card))
       }
       writeFileSync(join(refs, 'index.md'), index.join('\n') + '\n')

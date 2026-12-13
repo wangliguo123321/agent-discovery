@@ -1,6 +1,6 @@
 {
   "name": "agent-discovery",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "一技之长 · 给 Codex 与 Antigravity 的每日一技和中文使用手册",
   "type": "module",
@@ -14,6 +14,7 @@
     "preview": "astro preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "test:ui": "node scripts/ui.mjs",
+    "feedback:summary": "node scripts/feedback-summary.mjs",
     "content:scan": "node scripts/scan.mjs",
     "content:check": "node scripts/check-content.mjs",
     "release:check": "node scripts/release.mjs",

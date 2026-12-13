@@ -12,6 +12,7 @@ env:
   AGENT_DISCOVERY_REPOSITORY: ${{ github.ref_type == 'tag' && github.repository || '' }}
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false || vars.ENABLE_PRIVATE_ACTIONS == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +34,7 @@ jobs:
       - if: github.ref_type == 'tag'
         run: node scripts/verify-updates.mjs
       - run: node scripts/verify-content.mjs
+      - run: node scripts/verify-feedback.mjs
       - run: npm run release:check
       - if: github.ref_type == 'tag'
         run: node scripts/rehearse-release.mjs

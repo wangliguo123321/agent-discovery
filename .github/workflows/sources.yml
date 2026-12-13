@@ -1,14 +1,14 @@
-name: Daily official sources
+name: Weekly official sources
 on:
   schedule:
-    # 23:17 UTC = 07:17 the following day in Asia/Shanghai
-    - cron: "17 23 * * *"
+    # Sunday 23:17 UTC = Monday 07:17 in Asia/Shanghai
+    - cron: "17 23 * * 0"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   scan:
-    if: github.event_name == 'workflow_dispatch' || github.event.repository.fork == false
+    if: github.event_name == 'workflow_dispatch' || (github.event.repository.fork == false && (github.event.repository.private == false || vars.ENABLE_PRIVATE_ACTIONS == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

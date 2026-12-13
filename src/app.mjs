@@ -1,4 +1,6 @@
 import {product, products, categories, pickDaily, parseFeed, searchIndex} from './core.mjs'
+import {topics,topicsFor,dailyPool} from './topics.mjs'
+import {startFeedback} from './feedback.mjs'
 import {startCatalog} from './catalog-view.mjs'
 import {startUpdates} from './update-view.mjs'
 const $ = (s) => document.querySelector(s)
@@ -13,6 +15,7 @@ const fav=setOf('favorites'), learned=setOf('learned'), read=setOf('read')
 const originalNews=parseFeed(news)
 let imported=[]
 try{if(saved.feed) imported=parseFeed(saved.feed,true)}catch{delete saved.feed}
+let topic=topics.includes(saved.dailyTopic)?saved.dailyTopic:'全部'
 let page='explore', app='all', cat='全部', mastery='all', selected=saved.dailyTool==='codex'?'codex':'antigravity', timer, returnFocus, current
 const icons=['wand-sparkles','zap','users','mouse-pointer-2','settings','clock','blocks']
 const esc = v=> String(v).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))
@@ -26,7 +29,7 @@ function persist(){
     saved={...saved,favorites:[...fav],learned:[...learned],read:[...read]}
     localStorage.setItem(key,JSON.stringify(saved))
   }catch{disk=false}
-  if(!disk) toast('本次更改仅在当前页面有效，浏览器未允许保存')
+  if(!disk){report('storage');toast('本次更改仅在当前页面有效，浏览器未允许保存')}
 }
 function toast(msg){
   const t=$('#toast')
@@ -38,8 +41,14 @@ function bookmark(g,withText=false){
   return `<button class="save ${withText?'with-text':''}" data-act="save" data-id="${g.id}" aria-label="${on?'取消收藏':'收藏'} · ${esc(g.title)}" aria-pressed="${on}" title="${on?'取消收藏':'收藏'}">${ui('bookmark')}${withText?(on?'已收藏':'收藏'):''}</button>`
 }
 function feature(){
-  const d=new Date(), g=pickDaily(groups[selected],d)
-  $('#featured').innerHTML=`<div class="date"><b>${ui('sparkles')}每日一技</b><span></span>${d.getMonth()+1} 月 ${d.getDate()} 日　周${'日一二三四五六'[d.getDay()]}</div>
+  $('#interests').innerHTML=`<b>${ui('sliders-horizontal')} 推荐用途</b>`+['全部',...topics].map(k=>chip('topic',k,k,topic===k)).join('')
+  const pool=dailyPool(groups[selected],topic)
+  const d=new Date(), g=pickDaily(pool,d)
+  if(!g){
+    $('#featured').innerHTML=`<h1>暂无匹配的用法</h1><p>${products[selected]} 中还没有适合本版本的这类用法。</p><button data-act="switch" class="light">换个工具</button>`
+    return
+  }
+  $('#featured').innerHTML=`<div class="date"><b>${ui('sparkles')}每日一技${topic==='全部'?'':' · '+topic}</b><span></span>${d.getMonth()+1} 月 ${d.getDate()} 日　周${'日一二三四五六'[d.getDay()]}</div>
     <h1>${esc(g.title)}</h1>
     <div class="desc">${prod(selected)}<i></i>${esc(g.command)}</div>
     <p>${esc(g.summary)}</p>
@@ -63,9 +72,9 @@ function card(g){
     <div class="bottom">${cmd(g)}${learned.has(g.id)?`<span class="mastered">${ui('circle-check')}已掌握</span>`:''}${ui('arrow-up-right')}</div></article>`
 }
 function showCards(){
-  const results=lookup(query.value).filter(g=>(app==='all'||app===product(g))&&(cat==='全部'||cat===g.category)&&(page!=='favorites'||fav.has(g.id))&&(mastery==='all'||(mastery==='done')===learned.has(g.id)))
+  const results=dailyPool(lookup(query.value),page==='explore'?topic:'全部').filter(g=>(app==='all'||app===product(g))&&(cat==='全部'||cat===g.category)&&(page!=='favorites'||fav.has(g.id))&&(mastery==='all'||(mastery==='done')===learned.has(g.id)))
   $('#total').textContent=results.length
-  $('#meta').innerHTML=(query.value.trim()||app!=='all'||cat!=='全部'||mastery!=='all')?
+  $('#meta').innerHTML=((page==='explore' && topic!=='全部')||query.value.trim()||app!=='all'||cat!=='全部'||mastery!=='all')?
     `<span>找到 ${results.length} 个用法</span><button data-act="reset">清除筛选 ${ui('x')}</button>`:''
   const retained=page==='favorites'?channel.view().hidden.filter(id=>fav.has(id)):[]
   const noFav=page==='favorites'&&!fav.size
@@ -99,6 +108,7 @@ function detail(g){
     <div class="inside"><div class="detailtitle"><h2 id="dialogTitle">${esc(g.title)}</h2>${bookmark(g)}</div>
     <p class="lead">${esc(g.summary)}</p>
     ${cmd(g)}
+    <div class="guide-topics">${topicsFor(g).map(t=>`<span>${esc(t)}</span>`).join('')}<button data-act="feedback" data-id="${g.id}">反馈这条用法 ↗</button></div>
     ${channel.view().note(g.id)}
     <h3>操作步骤</h3><ol>${g.steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol>
     <div class="example"><div><b>试一试</b><button data-act="copy">${ui('copy')}复制示例</button></div><p>${esc(g.example)}</p></div>
@@ -151,13 +161,18 @@ function rebuild(){
     text:'第 '+issue.revision+' 期已同步，本期精选 '+featured.length+' 个适用的用法。',guide:featured[0],date:issue.published+'T12:00:00'
   },...originalNews]
 }
-const channel=startCatalog({base,bundled,repo:repository,esc,refresh:messages,changed:()=>{
+function showFeedback(){
+  if(page==='feedback')$('#feedback').innerHTML=feedback.html()
+}
+const feedback=startFeedback({version,repository,render:showFeedback,toast,titleFor:id=>channel.view().all.get(id)?.title})
+const report=code=>feedback.report(code)
+const channel=startCatalog({base,bundled,repo:repository,esc,report,refresh:messages,changed:()=>{
   rebuild()
   render()
   if(current)route()
 }})
 rebuild()
-const versions=startUpdates({repository,version,render:messages})
+const versions=startUpdates({repository,version,render:messages,report})
 function messages(){
   const all=[...imported,...updates].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
   const count=all.filter(v=>!read.has(v.id)).length
@@ -190,7 +205,7 @@ $('#importFeed').onchange=async e=>{
     <p>将保存 ${data.length} 条纯文本消息，仅在当前浏览器可见。${imported.length?'确认后替换上一份导入快照。':''}</p>
     <ol>${data.slice(0,6).map(m=>'<li>'+esc(m.title)+'</li>').join('')}</ol></div>
     <div class="actions"><button data-act="close">取消</button><button class="black" data-act="import-ok">确认导入</button></div>`)
-  }catch(err){toast(err instanceof SyntaxError?'无法解析 JSON 文件':err.message)}
+  }catch(err){report('message-import');toast(err instanceof SyntaxError?'无法解析 JSON 文件':err.message)}
 }
 function route(){
   const target=location.hash.slice(1)
@@ -209,7 +224,7 @@ function route(){
     detail(byId.get(id)); return
   }
   closePanel()
-  const next=['favorites','messages'].includes(target)?target:'explore'
+  const next=['favorites','messages','feedback'].includes(target)?target:'explore'
   if(next!==page){page=next; reset();window.scrollTo(0,0)}
   if(id) toast('未找到该条目，已返回手册')
   render()
@@ -218,13 +233,15 @@ function render(){
   document.title='一技之长 · AI 技能手册'
   $('#hero').hidden=page!=='explore'
   $('#inbox').hidden=page!=='messages'
-  $('#shelf').hidden=page==='messages'
+  $('#interests').hidden=page!=='explore'
+  $('#feedback').hidden=page!=='feedback'
+  $('#shelf').hidden=page==='messages'||page==='feedback'
   document.querySelectorAll('nav a').forEach(a=>{
     if(a.hash==='#'+page)a.setAttribute('aria-current','page')
     else a.removeAttribute('aria-current')
   })
   $('#heading').textContent=page==='favorites'?'我的收藏':'技能手册'
-  feature();controls();showCards();messages()
+  feature();controls();showCards();messages();showFeedback()
 }
 function reset(){app='all';cat='全部';mastery='all';query.value=''}
 function toggle(set,v){if(!set.delete(v))set.add(v)}
@@ -254,6 +271,7 @@ document.addEventListener('click',async e=>{
       return
     }
   }
+  if(e.target.closest('nav a[href="#feedback"]'))feedback.focus()
   const a=e.target.closest('a[href^="#guide/"]')
   if(a&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey){
     e.preventDefault()
@@ -264,9 +282,16 @@ document.addEventListener('click',async e=>{
   const {act, id}=b.dataset
   switch(act){
     case 'close':dismiss();break
+    case 'topic':
+      if(id==='全部'||topics.includes(id)){
+        topic=saved.dailyTopic=id;persist();feature();showCards()
+      }
+      break
+    case 'feedback':
+      closePanel();history.replaceState(null,'','#feedback');route();feedback.focus(id);break
     case 'product':app=id;if(app!=='all'){selected=app;saved.dailyTool=selected;persist()}feature();controls();showCards();break
     case 'switch':selected=selected==='codex'?'antigravity':'codex';saved.dailyTool=selected;persist();feature();break
-    case 'reset':reset();controls();showCards();break
+    case 'reset':if(page==='explore'&&topic!=='全部'){topic=saved.dailyTopic='全部';persist();feature()}reset();controls();showCards();break
     case 'save':{
       toggle(fav,id);persist()
       document.querySelectorAll('[data-act="save"][data-id="'+id+'"]').forEach(el=>{
@@ -301,10 +326,10 @@ panel.onclick=e=>{if(e.target===panel&&e.clientX!==0){
 $('#controls').onchange=e=>{ if(e.target.id==='cat')cat=e.target.value;else mastery=e.target.value;showCards() }
 query.oninput=showCards
 document.addEventListener('keydown',e=>{
-  if(panel.open)return
+  if(panel.open||e.isComposing||e.target.isContentEditable||e.target.tagName==='TEXTAREA')return
   if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&!['INPUT','SELECT'].includes(document.activeElement.tagName))){
     e.preventDefault()
-    if(page==='messages'){history.pushState(null,'','#explore');route()}
+    if(page==='messages'||page==='feedback'){history.pushState(null,'','#explore');route()}
     query.focus();query.select()
   }
 })

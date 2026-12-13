@@ -1,10 +1,10 @@
 # 从官方更新到每日一技
 
-[每日巡检](../.github/workflows/sources.yml)负责发现变化，编辑复核后才把中文卡片交给读者。采集日、内容发布日和每日推荐是三个独立时间点。没有值得发布的改动时，现有卡片继续按日轮换。
+[每周巡检](../.github/workflows/sources.yml)负责发现变化，编辑复核后才把中文卡片交给读者。采集日、内容发布日和每日推荐是三个独立时间点。没有值得发布的改动时，现有卡片继续按日轮换。
 
 ## 看今天的变化
 
-1. 在已授权的 GitHub 仓库启用 Actions，默认分支使用 `main`。工作流计划每天北京时间 07:17 运行，也可在 **Actions → Daily official sources → Run workflow** 选择默认分支补跑。首次启用前核对仓库可见性和 Actions 额度。[GitHub 定时运行](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)可能延迟，公开仓库连续 60 天无活动时会自动停用定时工作流。
+1. 在已授权的 GitHub 仓库启用 Actions，默认分支使用 `main`。私有仓库默认只手动运行，确认额度后可设仓库变量 `ENABLE_PRIVATE_ACTIONS=true`，这也会开启推送和 PR 检查。定时工作流计划每周一北京时间 07:17 运行，也可在 **Actions → Weekly official sources → Run workflow** 选择默认分支补跑。首次启用前核对仓库可见性和 Actions 额度。[GitHub 定时运行](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)可能延迟，公开仓库连续 60 天无活动时会自动停用定时工作流。
 2. 看运行摘要，下载 **official-sources** 并解压。打开 `review.html`，优先看「新增」和「变化」，回到官方原文核实。「首次收录」是建立对照记录，不能据此认定功能刚发布。「暂未找到」可能只是文档改名或历史版本滚出列表，先排查，别自动删卡。
 3. 本地可用 Node.js 24 在项目根目录运行 `node scripts/scan.mjs`，无需安装依赖。联网读取下表中的公开数据，报告在 `artifacts/sources/`。本机和 GitHub 的上次成功记录彼此独立。
 

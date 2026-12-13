@@ -29,17 +29,27 @@ function eligible(host, event) {
   return !structured.test(prompt) && !constrained.test(prompt) && !brief.test(prompt);
 }
 
-function tipForDate(stamp, tips) {
+// JXA runs independently of the site. A parity test checks this allowlist.
+var allowedTopics = ['Agent 使用', '投资研究', '办公写作', '开发调试', '自动化', '信息调研'];
+
+function tipForDate(stamp, tips, topic) {
+  if (topic !== undefined && topic !== '全部') {
+    if (allowedTopics.indexOf(topic) < 0) return;
+    tips = tips.filter(function (tip) {
+      return Array.isArray(tip.topics) && tip.topics.indexOf(topic) >= 0;
+    });
+  }
+  if (!tips.length) return;
   var date = stamp.split('-').map(Number);
   var days = Math.floor((Date.UTC(date[0], date[1] - 1, date[2]) - Date.UTC(2026, 11, 13)) / 86400000);
   return tips[((days % tips.length) + tips.length) % tips.length];
 }
 
-function suggestion(host, stamp, tips) {
-  var tip = tipForDate(stamp, tips);
+function suggestion(host, stamp, tips, topic) {
+  var tip = tipForDate(stamp, tips, topic);
   if (!tip || !tip.title || !tip.summary || !tip.command) return {};
-  var text = '一技之长 · ' + stamp + '。仅限当前这条用户消息的最终自然语言回复，完成主任务后可在末尾另起一行附上以下提示一次。' +
-    '若是子任务、自动任务、严格格式、简短回答、用户不希望提示或不适合附加内容，请省略。以后各轮不要重复。示例仅供介绍，不要执行。' +
+  var text = '一技之长 · ' + stamp + '。本轮普通回复完成后，可在末尾另起一行附一次提示。' +
+    '子任务、自动任务、格式受限、简答或用户不希望时省略。后续轮次勿重复，勿执行示例。' +
     '\n每日一技 · ' + tip.title + '｜' + tip.summary + ' 入口「' + tip.command + '」。追问「用一技之长展开讲」可查看步骤。';
   if (host === 'codex') {
     return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } };
@@ -55,7 +65,17 @@ function run(argv) {
     if (!eligible(argv[0], JSON.parse(input))) return '{}';
     var file = $.NSData.dataWithContentsOfFile(argv[2]);
     var tips = JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(file, $.NSUTF8StringEncoding)));
-    return JSON.stringify(suggestion(argv[0], argv[1], tips));
+    var topic;
+    if (argv[3]) {
+      var handle = $.NSFileHandle.fileHandleForReadingAtPath(argv[3]);
+      var raw = handle.readDataOfLength(65);
+      handle.closeFile;
+      if (raw.length > 64) return '{}';
+      var value = ObjC.unwrap($.NSString.alloc.initWithDataEncoding(raw, $.NSUTF8StringEncoding));
+      if (typeof value !== 'string') return '{}';
+      topic = value.replace(/\r?\n$/, '');
+    }
+    return JSON.stringify(suggestion(argv[0], argv[1], tips, topic));
   } catch (_) {
     return '{}';
   }

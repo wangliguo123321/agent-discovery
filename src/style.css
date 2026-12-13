@@ -41,7 +41,7 @@ main{min-height:calc(100dvh - 188px)}
 .date b{display:flex;gap:6px;align-items:center;color:#bc481c;font-size:14px;letter-spacing:.7px}
 .date .i{fill:#ed7136;stroke:#e96021;width:17px;height:17px}
 .date span{height:12px;width:1px;background:#dfbda6;margin:0 5px}
-h1{font-size:clamp(30px,3vw,40px);letter-spacing:.2px;line-height:1.27;margin:15px 0 11px;font-weight:750}
+h1{text-wrap:balance;font-size:clamp(30px,3vw,40px);letter-spacing:.2px;line-height:1.27;margin:15px 0 11px;font-weight:750}
 .desc{font:500 14px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;color:#6a5543;display:flex;gap:12px}
 .product{font:560 13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#4e514d;gap:6px}
 .desc .product{color:#483f37;font-size:14px}
@@ -261,3 +261,16 @@ footer.wrap{font-size:12px}
 .compat,#archived:not(:empty){background:var(--soft);border-radius:12px;margin:16px 0;padding:14px 18px;color:#74411e;font-size:14px}
 .compat a,#archived a{margin-right:15px;font-size:13px}
 .inside .compat p{margin:4px 0 6px}
+#interests{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:26px}
+#interests b{display:flex;gap:7px;align-items:center;font-size:14px;margin-right:12px}
+#interests button{padding:7px 15px;border-radius:24px;font-size:14px;color:#50544e}
+#interests button:hover{background:#f2f0ec}
+#interests button[aria-pressed=true]{color:#a63910;background:var(--soft);font-weight:650;box-shadow:inset 0 0 0 1px #f9d6b8}
+#interests+#hero{margin-top:18px}
+.guide-topics{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:13px}
+.guide-topics span{color:#795033;background:var(--soft);padding:4px 9px;border-radius:8px}
+.guide-topics button{margin-left:auto;color:var(--muted)}
+.guide-topics button:hover{color:var(--orange)}
+@media(max-width:950px){nav{gap:22px;margin-left:30px}nav a{font-size:14px}#interests{gap:5px}#interests button{padding:6px 10px}}
+@media(max-width:750px) and (min-width:671px){nav{gap:13px;margin-left:18px}nav a{font-size:13px}.brand{font-size:20px}#install{font-size:13px;padding:0 11px}}
+@media(max-width:670px){nav{margin-left:0;gap:8px;justify-content:space-between}nav a{font-size:13px}#interests{margin-top:17px;gap:6px}#interests b{display:none}#interests button{padding:6px 10px;font-size:13px;background:white;border:1px solid var(--edge)}#interests+#hero{margin-top:14px}}

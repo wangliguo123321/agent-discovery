@@ -3,6 +3,13 @@
   "title": "一技之长",
   "items": [
     {
+      "id": "v0.5-topics-feedback",
+      "title": "第 3 期 · 选一种用途，每天学一招",
+      "content_text": "在「发现技能」选投资研究，用两份年报核对同一年的收入。第 3 期新增四篇用法。发现步骤有误，可在详情点「反馈这条用法」，到「问题反馈」跟进处理结果。",
+      "date_published": "2026-12-13T20:15:00+08:00",
+      "_guide": "codex-report-restatement"
+    },
+    {
       "id": "v0.1-collection",
       "title": "首辑上线 · 两款工具的 60 个用法",
       "content_text": "首次收录 Codex 和 Antigravity 各 30 条中文指南。搜「侧聊」看看如何在工作中临时岔开话题，或搜「保存经验」把刚做过的流程留到下次。",

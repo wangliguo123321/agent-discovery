@@ -3,7 +3,7 @@ import {editionView} from './edition-view.mjs'
 import {validateVersions} from './lifecycle.mjs'
 import {shouldCheck,validRepo} from './release.mjs'
 
-export function startCatalog({base,bundled,repo,esc,changed,refresh}) {
+export function startCatalog({base,bundled,repo,esc,changed,refresh,report=()=>{}}) {
   const online=validRepo(repo)
   const key='agent-discovery.content.v2.'+(online?repo:'local')
   let versions={}
@@ -25,7 +25,7 @@ export function startCatalog({base,bundled,repo,esc,changed,refresh}) {
       localStorage.setItem(key,JSON.stringify({enabled,last,versions,channel:active===bundled?null:active}))
       return true
     }catch{
-      enabled=false;storage=false;status='浏览器未能保存数据，已保留当前内容。'
+      report('storage');enabled=false;storage=false;status='浏览器未能保存数据，已保留当前内容。'
       return false
     }
   }
@@ -47,7 +47,7 @@ export function startCatalog({base,bundled,repo,esc,changed,refresh}) {
       const updated=newerChannel(base,active,data,versions)
       if(updated)apply(data,updated)
       else status='当前已是最新一期。'
-    }catch{status='无法确认新的内容包。已保留原来的手册，稍后可重试。'}
+    }catch{report('content-sync');status='无法确认新的内容包。已保留原来的手册，稍后可重试。'}
     finally{busy=false;refresh()}
   }
   function visible(){return new Map(Object.values(groups).flat().map(g=>[g.id,g]))}
@@ -77,7 +77,7 @@ export function startCatalog({base,bundled,repo,esc,changed,refresh}) {
       const data=JSON.parse(await file.text())
       if(newerChannel(base,active,data,versions))preview=data
       else status='这个内容包已在使用。'
-    }catch{status='无法导入。请检查内容包的格式、版本和来源。'}
+    }catch{report('content-import');status='无法导入。请检查内容包的格式、版本和来源。'}
     refresh()
   }
   function changeVersions(values){

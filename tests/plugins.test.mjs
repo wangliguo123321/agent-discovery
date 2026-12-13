@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { catalog } from '../src/catalog.mjs'
+import { dailyPool, topics, topicsFor } from '../src/topics.mjs'
 import { buildPlugins } from '../scripts/plugins.mjs'
 
 const hosts = ['codex', 'antigravity']
@@ -88,6 +89,14 @@ test('actual archives support guide → 分工 → host-specific example, check 
     const cards = catalog({codex:data('codex'),antigravity:data('antigravity')},data('channel-v2'))[host]
     const dailyTips=JSON.parse(execFileSync('unzip',['-p',zip,(host==='codex'?'codex/plugins/':'')+'agent-discovery/scripts/tips.json'],{encoding:'utf8'}))
     assert.deepEqual(dailyTips.map(t=>t.title),cards.map(g=>g.title))
+    assert.deepEqual(dailyTips.map(t=>t.topics),cards.map(topicsFor))
+    for (const topic of topics) {
+      const matches = dailyPool(cards, topic)
+      for (const date of ['2026-12-12','2026-12-13','2027-03-15']) {
+        const expected = daily.tipForDate(date, matches)
+        assert.equal(daily.tipForDate(date, dailyTips, topic)?.title, expected?.title)
+      }
+    }
     assert.equal(index.split('\n').filter(l=>l.startsWith('- [')).length,cards.length)
     for (const card of cards) {
       assert.ok(index.includes('(' + card.id + '.md)'))
@@ -169,4 +178,56 @@ test('macOS hooks race safely across sessions and write no prompts', { skip: pro
     assert.match(days[0], /^\d{4}-\d{2}-\d{2}$/)
     assert.deepEqual(readdirSync(join(state, days[0])), [])
   }
+})
+
+test('topic matching is exact and legacy tips still work with no preference', () => {
+  assert.deepEqual(Array.from(daily.allowedTopics), topics)
+  const legacy = { title: '旧版', summary: '提示', command: '/tip' }
+  const marked = { ...legacy, topics: ['信息调研', '办公写作'] }
+  for (const topic of [undefined, '全部']) assert.equal(daily.tipForDate('2026-12-13', [legacy], topic), legacy)
+  assert.equal(daily.tipForDate('2026-12-13', [legacy, marked], '信息调研'), marked)
+  for (const topic of ['投资研究', '', '办公', '办公写作 ', '自定义', 'constructor']) {
+    assert.equal(JSON.stringify(daily.suggestion('codex', '2026-12-13', [legacy, marked], topic)), '{}')
+  }
+})
+
+test('macOS reads independent single-line topic preferences without changing them', { skip: process.platform !== 'darwin' }, async t => {
+  const data = fixture(t, true)
+  for (const host of hosts) {
+    const state = join(data.home, 'Library/Application Support/agent-discovery', host)
+    mkdirSync(state, { recursive: true })
+    const topic = host === 'codex' ? '投资研究' : 'Agent 使用'
+    const raw = topic + (host === 'codex' ? '\n' : '\r\n')
+    writeFileSync(join(state, 'topic.txt'), raw)
+    const response = await runHook(data, host, JSON.stringify(events[host]))
+    const marker = readdirSync(state).find(name => /^\d{4}-\d{2}-\d{2}$/.test(name))
+    assert.ok(marker, host + ' did not produce a recommendation')
+    const tips = json(join(data.paths[host], 'scripts/tips.json'))
+    const expected = daily.tipForDate(marker, tips, topic)
+    assert.ok(expected && response.includes(expected.title))
+    assert.ok(!response.includes(prompt))
+    assert.equal(readFileSync(join(state, 'topic.txt'), 'utf8'), raw)
+    writeFileSync(join(state, 'topic.txt'), '自动化')
+    assert.equal(await runHook(data, host, JSON.stringify(events[host])), '{}')
+  }
+})
+
+test('macOS rejects links, invalid text and topics with no match without consuming today', { skip: process.platform !== 'darwin' }, async t => {
+  const data = fixture(t)
+  const state = join(data.home, 'Library/Application Support/agent-discovery/codex')
+  mkdirSync(state, { recursive: true })
+  const file = join(state, 'topic.txt')
+  const input = JSON.stringify(events.codex)
+  const other = join(data.home, 'other.txt')
+  writeFileSync(other, 'Agent 使用')
+  symlinkSync(other, file)
+  assert.equal(await runHook(data, 'codex', input), '{}')
+  rmSync(file)
+  for (const text of ['投资研究','', 'Agent 使用\n自动化', 'Agent 使用\n\n', 'x'.repeat(200), '$(printf "Agent 使用")']) {
+    writeFileSync(file, text)
+    assert.equal(await runHook(data, 'codex', input), '{}')
+    assert.deepEqual(readdirSync(state), ['topic.txt'])
+  }
+  writeFileSync(file, 'Agent 使用')
+  assert.match(await runHook(data, 'codex', input), /codex 案例/)
 })

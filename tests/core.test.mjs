@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {allCards,catalog} from '../src/catalog.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {categories, verify, pickDaily, parseFeed, searchIndex} from '../src/core.mjs'
@@ -18,7 +19,14 @@ test('entries, product links and comparisons are complete',()=>{
     assert.ok(!paired.has(a)&&!paired.has(b))
     paired.add(a);paired.add(b)
   }
-  for(const message of parseFeed(read('updates')))if(message.guide)assert.ok(ids.has(message.guide))
+})
+test('news links resolve against the complete, validated edition, including archived guides',()=>{
+  const edition=read('channel-v2')
+  catalog(groups,edition)
+  const known=allCards(groups,edition)
+  const feed=parseFeed(read('updates'))
+  assert.ok(feed.some(m=>m.guide&&!ids.has(m.guide)))
+  for(const message of feed)if(message.guide)assert.ok(known.has(message.guide),message.guide)
 })
 test('only official URLs can be rendered as external sources',()=>{
   for(const url of ['javascript:alert(0)','https://learn.chatgpt.com.example.org/search','https://x:y@learn.chatgpt.com/']){

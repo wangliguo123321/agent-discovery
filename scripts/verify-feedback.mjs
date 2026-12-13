@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import {readFileSync,mkdirSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {chromium} from 'playwright-core'
+import {catalog} from '../src/catalog.mjs'
+import {dailyPool} from '../src/topics.mjs'
+
+const browser=await chromium.launch({channel:'chrome',headless:true})
+try{
+  mkdirSync('artifacts',{recursive:true})
+  const p=await browser.newPage({viewport:{width:1290,height:960},locale:'zh-CN'})
+  const $=s=>p.locator(s)
+  const errors=[]
+  p.on('pageerror',err=>errors.push(err.message))
+  await p.route(/^https?:/,route=>{errors.push(route.request().url());return route.abort()})
+  await p.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.copied=s}}}))
+  p.setDefaultTimeout(5000)
+  await p.goto(pathToFileURL(resolve('dist/index.html')).href)
+  const seed=JSON.parse(await $('#seed').textContent())
+  const cards=Object.values(catalog(seed.groups,seed.bundled)).flat()
+  const ids=dailyPool(cards,'投资研究').map(g=>g.id)
+  const invest=$('button[data-act="topic"][data-id="投资研究"]')
+  await invest.click()
+  assert.deepEqual((await $('#grid h3 a').evaluateAll(links=>links.map(a=>a.hash.slice(7)))).sort(),ids.sort())
+  await p.reload()
+  assert.equal(await invest.getAttribute('aria-pressed'),'true')
+  const link=$('#featured .cta a')
+  const first=(await link.getAttribute('href')).slice(7)
+  await $('#featured [data-act="switch"]').first().click()
+  const second=(await link.getAttribute('href')).slice(7)
+  assert(ids.includes(first)&&ids.includes(second)&&first.split('-')[0]!==second.split('-')[0])
+  await p.screenshot({path:'artifacts/investing.png'})
+  await link.click()
+  await $('[data-act="feedback"]').click()
+  await $('.fb-target').waitFor()
+  assert.equal(await $('#fb-tool').inputValue(),second.split('-')[0])
+  await $('#fb-code').selectOption('steps')
+  const add=$('[data-fb="add"]'), item=$('.fb-issue[data-code="steps"]')
+  await add.click()
+  await add.click()
+  assert.equal(await item.count(),1)
+  assert.equal(await item.locator('h3 span').textContent(),'2 次')
+  await item.locator('[data-fb="process"]').click()
+  assert.equal(await item.getAttribute('data-status'),'processing')
+  await item.locator('summary').click()
+  await item.locator('textarea').fill('secret-fixture')
+  await item.locator('textarea').press('/')
+  assert.equal(await item.locator('textarea').inputValue(),'secret-fixture/')
+  await item.locator('[data-fb="note"]').click()
+  await item.locator('[data-fb="resolve"]').click()
+  assert.equal(await item.getAttribute('data-status'),'resolved')
+  await add.click()
+  assert.equal(await item.getAttribute('data-status'),'open')
+  await p.reload()
+  assert.equal(await item.locator('textarea').inputValue(),'secret-fixture/')
+  await $('nav a[href="#messages"]').click()
+  await $('#inbox').waitFor()
+  await $('#importFeed').setInputFiles({name:'secret-invalid.json',mimeType:'application/json',buffer:Buffer.from('secret-invalid')})
+  await p.getByText('无法解析 JSON 文件',{exact:true}).waitFor()
+  await $('nav a[href="#feedback"]').click()
+  await $('.fb-issue[data-code="message-import"]').waitFor()
+  assert.equal(await $('.fb-target').count(),0)
+  await $('[data-fb="copy"]').click()
+  const copied=await p.evaluate(()=>window.copied)
+  assert(copied.includes(second)&&!copied.includes('secret-'))
+  const downloaded=p.waitForEvent('download')
+  await $('[data-fb="export"]').click()
+  const json=readFileSync(await (await downloaded).path(),'utf8')
+  const log=JSON.parse(json).issues
+  assert.equal(log.length,2)
+  assert(log.some(r=>r.id===second && r.code==='steps' && r.count===3))
+  assert(!json.includes('secret-'))
+  await p.waitForFunction(()=>document.querySelector('#toast').hidden)
+  await p.screenshot({path:'artifacts/feedback-preview.png'})
+  await p.setViewportSize({width:320,height:760})
+  for(const page of ['feedback','explore']){
+    if(page==='explore'){await $('nav a[href="#explore"]').click();await invest.waitFor()}
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow in '+page)
+  }
+  assert.deepEqual(errors,[])
+  console.log('OK · 双端用途轮换、记忆偏好、关联反馈、处理及复发、错误归并、导出隐私与窄屏布局')
+}finally{await browser.close()}
