@@ -145,7 +145,11 @@ npm run preview
 
 ## 发布检查
 
-请先读[反馈、发版与用户更新规则](docs/release-policy.md)。问题通过[反馈表单](.github/ISSUE_TEMPLATE/bug.yml)记录，修复按[提交模板](.github/pull_request_template.md)验证。软件工作流在 PR 和主分支只做检查。经授权的版本标签构建会绑定当前仓库、演练升级并生成候选附件。维护者复核后才发布 GitHub Release。Pages 需先配置 GitHub Actions 来源，再从匹配标签手动部署已发布且核验通过的 Latest 附件。
+请先读[反馈、发版与用户更新规则](docs/release-policy.md)。问题通过[反馈表单](.github/ISSUE_TEMPLATE/bug.yml)记录，修复按[提交模板](.github/pull_request_template.md)验证。
+
+**网站通过 [Cloudflare Pages](docs/cloudflare-pages.md) 发布。** 接入后，每次推送到私有仓库的 `main` 都会触发 `npm run build:pages`。请在合并前审核所有会展示的文字和下载附件。读者可刷新网址获取新版，离线副本与本地插件仍需单独更新。
+
+**GitHub Release 单独管理。** 经授权的版本标签构建会绑定当前仓库、演练升级并生成候选附件。维护者复核后才发布 GitHub Release。可选的 GitHub Pages 工作流从匹配标签手动部署核验通过的 Latest 附件。
 
 第三方组件各自保留原许可，浏览器内嵌的组件附有许可全文。项目本身的公开许可在首次发布前由维护者确认。
 
