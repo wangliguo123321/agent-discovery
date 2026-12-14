@@ -94,8 +94,9 @@ inspect() {
     kind=managed
     return
   fi
-  # The shipped v0.6/v0.7 SKILL.md and both known, unmodified guide pairs.
-  matches "$dest/SKILL.md" 23604ceffcf9c8124d536a1d02dd044891e0991aba06f01373d8d92eff5be756 || conflict
+  # Recognize the two shipped offline/lite texts, never a modified local copy.
+  matches "$dest/SKILL.md" 23604ceffcf9c8124d536a1d02dd044891e0991aba06f01373d8d92eff5be756 ||
+    matches "$dest/SKILL.md" de61919d36bacbf6326844db10df0fa3da9f67d1a14c1475e289185207702bd7 || conflict
   count=$(find "$dest" -mindepth 1 -print | wc -l)
   if [ "$count" -eq 1 ]; then kind=lite; return; fi
   [ "$count" -eq 4 ] && directory "$dest/references" || conflict

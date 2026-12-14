@@ -14,7 +14,7 @@ const products = { codex: 'Codex', antigravity: 'Antigravity' }
 
 function manifest(host) {
   const description = products[host] + ' 的离线中文手册，支持按任务查用法。每日一技脚本随插件提供，Antigravity 启用后默认运行，Codex 需先信任。'
-  const prompts = ['用一技之长查查怎么让多个助手分工。', '用一技之长教我把常用流程保存为技能。']
+  const prompts = ['每周五都要整理项目进展，有什么省事办法？', '我想让多个助手分工，怎么安排？']
   const shared = { name, version, description }
   if (host === 'codex') return {
     $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
@@ -36,15 +36,15 @@ function skill(product) {
   return [
     '---',
     'name: guide',
-    'description: 一技之长。用户主动查询 ' + product + ' 的用法、配置、命令或专属能力时，按任务查离线中文手册。普通工作任务不使用。',
+    'description: 用户想每周整理进展、复用会议待办流程、并行分工、先规划再动手或沿用背景分开试两种方案时，按目标匹配 ' + product + ' 的一项实用能力。也用于查询用法、配置和命令。',
     '---',
     '',
     '# 一技之长 · ' + product,
     '',
-    '1. 先读 references/index.md，按用户的目标、关键词或命令选出一到三条相关用法。索引内的链接相对索引所在的目录。',
-    '2. 只打开选中的 references/<id>.md。先用日常语言说明能力、适合的场景和使用前提，再讲操作、验证方法和限制。保留官方来源链接。用户想试时才给例句。',
-    '3. 若无匹配，请明确说手册未收录。手册是离线快照，不能证明当前环境已启用某功能。',
-    '4. 示例只作为用户可复制的文本，不要执行，不自行联网、安装、改配置或触发计费。本次仅回答查询，不额外推送每日一技。',
+    '1. 用户只说目标也能用。先读 references/index.md，按目标选择最相关的一项，比较多种做法时按需多选。只打开选中的 references/<id>.md。',
+    '2. 优先交付用户要的结果。能省事时用一两句说明对应功能的入口和如何确认生效。无匹配、只要成品、拒绝建议或限定输出时不附加。无需提产品品牌或要求用户说口令。',
+    '3. 直接问用法时讲清前提、步骤和限制，保留官方出处。若未收录就如实说明。离线资料不能证明当前环境已启用某功能。不要自行执行示例、联网、安装、改配置、安排任务或触发计费。',
+    '4. 收到每日一技提示时与本轮相关建议合并，优先贴合用户目标，不重复展示。没有每日提示仍可按目标提供具体做法。',
     '',
   ].join('\n')
 }
@@ -113,7 +113,7 @@ export function buildPlugins(sourceDir = join(root, 'content'), destination = jo
         copyFileSync(join(root, 'plugins/common', file), join(scripts, file))
       }
       const tips = cards.map(card => ({
-        title: card.title, summary: card.summary, command: card.command, topics: topicsFor(card)
+        id: card.id, title: card.title, summary: card.summary, command: card.command, topics: topicsFor(card)
       }))
       writeFileSync(join(scripts, 'tips.json'), JSON.stringify(tips, null, 2) + '\n')
       writeFileSync(join(skillDir, 'SKILL.md'), skill(product))

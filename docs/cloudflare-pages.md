@@ -4,7 +4,7 @@
 
 ## 首次接入
 
-在 Cloudflare Pages 选择 [连接 Git 仓库](https://developers.cloudflare.com/pages/get-started/git-integration/)。只授权本项目。源码仓库保留私有，Cloudflare 构建时可读取其代码。使用默认的 pages.dev 域名和免费方案。
+在 Cloudflare Pages 选择 [连接 Git 仓库](https://developers.cloudflare.com/pages/get-started/git-integration/)。只授权本项目。本项目使用公开 GitHub 仓库，Cloudflare 仅发布构建输出目录。使用默认的 pages.dev 域名和免费方案。
 
 | 设置 | 值 |
 | --- | --- |
@@ -28,6 +28,6 @@
 
 允许发布首页、插件说明、消息样例与更新流、工具索引、接入说明、三个 Mac ZIP 和校验和。网站另提供与页面内嵌内容一致的 channel-v2.json，校验和写入站点的 SHA256SUMS。额外生成 404 页面和缓存响应头。HTML 本身也含离线附件。提交前需同时检查手册内容、AGENTS.md、技能、插件 Hook 和安装脚本。禁止加入公司资料、真实反馈、个人路径或密钥。收藏和学习进度保存在当前浏览器，不随设备自动同步。
 
-从 v0.8.0 起另允许公开 yiji 目录中的 manifest.txt、install.sh、SKILL.md、antigravity.md 和 codex.md。五个文件均在校验清单中。发布前在 Mac 运行 npm run build:pages 和 node scripts/verify-welcome.mjs，复核脚本和网站复制内容的校验值，详见[用户更新规则](agent-updates.md)。
+接入文件限于 yiji 目录中的 manifest.txt、install.sh、SKILL.md、antigravity.md、codex.md 和 v0.9.0 新增的 coach.sh。六个文件均在校验清单中。后者单独校验，仅由主动选择启用或停用的用户使用。发布前在 Mac 运行 npm run build:pages、node scripts/verify-welcome.mjs 和 node scripts/verify-journey.mjs，复核脚本和网站复制内容的校验值，详见[用户更新规则](agent-updates.md)。
 
-仓库代码、历史、测试和开发文档保留在私有仓库。访客可以看到网页实际运行的前端代码和下载包内容。GitHub Release、GitHub Pages 及私有库的定时任务均独立于这条发布流程。
+GitHub 上的代码、提交历史、测试和开发文档均对外可见。提交前也要检查网站目录以外的改动。GitHub Release、GitHub Pages 和定时任务独立于这条发布流程。

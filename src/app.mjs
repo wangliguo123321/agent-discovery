@@ -146,7 +146,7 @@ function detail(g){
     ${related}
     <details class="example"><summary>${trial?'创建定时任务的示例':'看一个例子'}<span>${trial?'发送后会安排任务，运行会消耗助手用量':'可选，按自己的任务改写'}</span>${ui('chevron-right')}</summary>
       <p>${esc(g.example)}</p><button data-act="copy">${ui('copy')}${trial?'复制创建定时任务的请求':'复制示例'}</button></details>
-    <a href="#start/${g.id}" data-connect="${product(g)}" class="connect-guide">接入 ${products[product(g)]}，在对话中问这条用法 ${ui('arrow-up-right')}</a>
+    <a href="#start/${g.id}" data-connect="${product(g)}" class="connect-guide">接入 ${products[product(g)]}，说目标就能问做法 ${ui('arrow-up-right')}</a>
     <div class="guide-topics">${topicsFor(g).map(t=>`<span>${esc(t)}</span>`).join('')}<button data-act="feedback" data-id="${g.id}">反馈这条用法 ↗</button></div>
     ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>${(g.reviewed||"2026-12-13").replaceAll("-",".")} 查阅文档 · 未逐项实测</span></div></div>
     <div class="actions"><button data-act="link">${ui('link')}${location.protocol==='file:'?'复制官方链接':'复制链接'}</button>
@@ -230,7 +230,7 @@ function messages(){
   if(page!=='messages') return
   $('#inbox').innerHTML=`<div class="bar"><h2>消息中心<span id="totalNews">${count} 未读</span></h2>
     <button data-act="read-all" class="light" ${count?'':'disabled'}>${ui('mail-open')}全部已读</button></div>
-    <p class="intro">${manager?'给助手装过旧版？<a class="connect-guide" href="#start">接入新版并选择每周检查 ↗</a>':'技能和配置可以单独更新。软件升级与本地导入的通知分开管理。'}</p>
+    <p class="intro">${manager?'给助手装过旧版？<a class="connect-guide" href="#start">升级并选择是否开启主动推荐 ↗</a>':'技能和配置可以单独更新。软件升级与本地导入的通知分开管理。'}</p>
     ${channel.html()}${versions.html()}<div class="feed-tools"><button class="black" data-act="import">${ui('upload')}导入消息</button>
     <a class="light" href="./example.json" download>下载模拟数据 ${ui('download')}</a>
     ${imported.length?'<button data-act="clear-import">移除已导入消息</button>':''}</div>

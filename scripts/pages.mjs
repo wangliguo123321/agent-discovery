@@ -6,7 +6,7 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {managedBundle,writeManaged} from './managed.mjs'
 
-// Cloudflare reads this private repository, but only dist is served to readers.
+// Cloudflare builds from Git and only serves dist.
 const published = ['index.html','plugins.md','example.json','feed.json','llms.txt','START.md',
   'codex-mac.zip','antigravity-mac.zip','yiji-mac.zip','SHA256SUMS']
 

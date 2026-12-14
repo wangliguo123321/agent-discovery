@@ -114,6 +114,8 @@ mac('the release bundle matches the installer pin, guide titles and installed sk
   const {metadata,files}=managedBundle()
   const {run,site,dest,installedFromSite}=fixture(t)
   assert.equal(metadata.sha256,sha(read(new URL('../scripts/yiji.sh',import.meta.url))))
+  assert.equal(metadata.coachSha256,sha(files['coach.sh']))
+  assert.equal(files['coach.sh'].toString(),read(new URL('../scripts/coach.sh',import.meta.url)))
   assert.equal(metadata.target,sha(files['manifest.txt']))
   for(const filename of ['manifest.txt',...sources])writeFileSync(join(site,filename),files[filename])
   okay(run('install','weekly',metadata.target))
@@ -271,7 +273,7 @@ mac('linked skill roots and guide files never receive updates', t=>{
 
 mac('legacy lightweight skills require confirmation before migration and are backed up', t=>{
   const {run,dest,initial,installedFromSite,backups}=fixture(t)
-  const oldSkill=read(new URL('../.agents/skills/yiji/SKILL.md',import.meta.url))
+  const oldSkill=read(new URL('fixtures/yiji-v081.md',import.meta.url))
   mkdirSync(dest,{recursive:true})
   writeFileSync(join(dest,'SKILL.md'),oldSkill)
   const result=run('install','manual')

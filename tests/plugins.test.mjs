@@ -80,6 +80,8 @@ test('actual archives support guide → 分工 → host-specific example, check 
     const contents = readArchive(readFileSync(zip))
     const read = file => contents[guide + file].toString('utf8')
     assert.match(read('SKILL.md'), /references\/index\.md/)
+    assert.match(read('SKILL.md'), /按目标匹配/)
+    assert.doesNotMatch(read('SKILL.md'), /普通工作任务不使用/)
     const index = read('references/index.md')
     const entry = index.split('\n').find(s => s.includes('分工')) || index.split('\n').find(s=>s.startsWith('- ['))
     const link = entry.match(/\(([a-z0-9-]+\.md)\)/)[1]
@@ -90,6 +92,7 @@ test('actual archives support guide → 分工 → host-specific example, check 
     const data = name => json(new URL('../content/' + name + '.json', import.meta.url))
     const cards = catalog({codex:data('codex'),antigravity:data('antigravity')},data('channel-v2'))[host]
     const dailyTips=JSON.parse(contents[(host==='codex'?'codex/plugins/':'')+'agent-discovery/scripts/tips.json'])
+    assert.deepEqual(dailyTips.map(t=>t.id),cards.map(g=>g.id))
     assert.deepEqual(dailyTips.map(t=>t.title),cards.map(g=>g.title))
     assert.deepEqual(dailyTips.map(t=>t.topics),cards.map(topicsFor))
     for (const topic of topics) {
@@ -110,6 +113,42 @@ test('actual archives support guide → 分工 → host-specific example, check 
   }
 })
 
+test('natural goals select a live host guide, respecting topic limits and retired guides', t => {
+  const data = fixture(t, true)
+  const stamp = '2026-12-14'
+  const examples = [
+    ['每周五都要整理项目进展，先帮我写好，再告诉我以后怎么省事。', 'scheduled-report', 'automation'],
+    ['项目进展怎么设个定时任务？', 'scheduled-report', 'automation'],
+    ['不要替我运行，怎么让多个助手分工？', 'subagents', 'swarm'],
+    ['同一段背景分别写两个版本，各自反复改，但又不想互相干扰。', 'fork', 'fork'],
+    ['需求还没定，想先把事情拆清楚再开工。', 'plan', 'plan'],
+    ['能帮我把会议纪要整理成待办吗？', 'skill-creator', 'learn'],
+    ['帮我核对年报里上期重述的数据。', 'report-restatement', 'quarter-brief'],
+  ]
+  for (const host of hosts) {
+    const field = host === 'codex' ? 'prompt' : 'lastUserInput'
+    const tips = json(join(data.paths[host], 'scripts/tips.json'))
+    for (const [goal, codex, ag] of examples) {
+      const text = '私有资料-8390。'+goal
+      assert.ok(daily.eligible(host, { ...events[host], [field]: text }), goal)
+      const expected = host + '-' + (host === 'codex' ? codex : ag)
+      const tip = daily.tipForDate(stamp, tips, undefined, host, text)
+      assert.equal(tip.id, expected, goal)
+      const context = JSON.stringify(daily.suggestion(host, stamp, tips, undefined, text))
+      assert.ok(context.includes(tip.title))
+      assert.doesNotMatch(context, /私有资料|8390|一技之长/)
+      assert.match(context, /合并为一条/)
+    }
+    const select = (pool, topic) => daily.tipForDate(stamp, pool, topic, host, '每周五整理周报')
+    assert.equal(select(tips, '投资研究'), daily.tipForDate(stamp, tips, '投资研究'))
+    assert.equal(select(tips, '办公写作').id, host === 'codex' ? 'codex-scheduled-report' : 'antigravity-automation')
+    assert.equal(select(tips, '无效'), undefined)
+    const retired = tips.filter(tip => tip !== select(tips))
+    assert.equal(select(retired), daily.tipForDate(stamp, retired))
+    assert.equal(daily.tipForDate(stamp, tips, undefined, host, prompt), daily.tipForDate(stamp, tips))
+  }
+})
+
 test('calendar arithmetic wraps before and after the epoch and ignores DST', () => {
   const tips = Array.from({ length: 30 }, (_, i) => i)
   for (const [date, expected] of [['2026-12-12',29], ['2026-12-13',0], ['2027-01-12',0], ['2027-03-15',2]]) {
@@ -121,7 +160,7 @@ test('structured, automated, subagent and invalid requests do not qualify', () =
   for (const host of hosts) {
     assert.ok(daily.eligible(host, events[host]))
     const field = host === 'codex' ? 'prompt' : 'lastUserInput'
-    for (const text of ['', '只输出 JSON', 'Return CSV only', '严格按以下格式回答', '定时任务', '请用一技之长查一下', '/help', '请用 3 个字回答', '仅列出两个题目', '回复 OK 即可', '别再给我推荐技巧了']) {
+    for (const text of ['', '只输出 JSON', 'Return CSV only', '严格按以下格式回答', '定时任务', '请用一技之长查一下', '/help', '请用 3 个字回答', '仅列出两个题目', '回复 OK 即可', '别再给我推荐技巧了', '每周五整理周报，只要正文', '请勿执行，不要给我建议', '怎么自动化整理周报？严格输出 JSON']) {
       assert.equal(daily.eligible(host, { ...events[host], [field]: text }), false)
     }
     for (const extra of [{ source: 'automation' }, { isSubagent: true }, { agent_id: 'child' }, { automationId: 'x' }]) {
@@ -152,6 +191,24 @@ function runHook({ paths, home }, host, input, extraEnv = {}) {
     proc.stdin.end(input)
   })
 }
+
+test('macOS hook matches an ordinary request once without recording its text', { skip: process.platform !== 'darwin' }, async t => {
+  const data = fixture(t, true)
+  for (const host of hosts) {
+    const field = host === 'codex' ? 'prompt' : 'lastUserInput'
+    const input = text => JSON.stringify({ ...events[host], [field]: text })
+    assert.equal(await runHook(data, host, input('私有项目-8390。每周整理周报，只给成品。')), '{}')
+    const normal = input('私有项目-8390。每周五都要整理周报，怎么能省事？不要替我运行。')
+    const result = await runHook(data, host, normal)
+    assert.ok(result.includes(host === 'codex' ? '入口「定时任务」' : '入口「/automation」'))
+    assert.doesNotMatch(result, /私有项目|8390|一技之长/)
+    assert.equal(await runHook(data, host, normal), '{}')
+    const state = join(data.home, 'Library/Application Support/agent-discovery', host)
+    const days = readdirSync(state)
+    assert.equal(days.length, 1)
+    assert.deepEqual(readdirSync(join(state, days[0])), [])
+  }
+})
 
 test('macOS hooks race safely across sessions and write no prompts', { skip: process.platform !== 'darwin' }, async t => {
   const data = fixture(t)

@@ -131,7 +131,13 @@
   .send-to{font-size:14px;padding:0 10px;gap:5px}
   .start-action{gap:9px}
 }
-.mention{color:#a83b10;font-family:ui-monospace,monospace}
+.assist-choice{margin-top:13px;border:1px solid #efd8c1;border-radius:12px;background:#fffbf6;padding:11px 13px}
+#welcome .assist-choice label{font-weight:630;color:#87310d;margin-top:0}
+.assist-choice:has(input:checked){background:#fff5e9;border-color:#ea7d42}
+.assist-choice code{font-size:.95em;overflow-wrap:anywhere}
+.assist-help{margin-top:22px;border-top:1px solid #f2dabe;padding-top:5px}
+.assist-help button{margin-top:9px;font-size:13px}
+.welcome-check .assist-help .step-result{margin:10px 0 0}
 .welcome-heading .textlink{font-size:inherit}
 .setup-title{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .setup-title .textlink,.quick-example button{font-size:13px;min-height:30px}

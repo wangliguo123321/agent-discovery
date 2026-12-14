@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {execFileSync} from 'node:child_process'
 import {chromium} from 'playwright-core'
-import {setupText,verifyText} from '../src/connect.mjs'
+import {setupText,verifyText,disableText,rulesPath} from '../src/connect.mjs'
 
 const scratch=mkdtempSync(join(tmpdir(),'agent-discovery-welcome-'))
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -37,22 +37,30 @@ try{
   const select=host=>$('[data-host="'+host+'"]').click()
   const current=()=>$('.host-choice [aria-pressed=true]').getAttribute('data-host')
   const weekly=$('[data-start-weekly]')
+  const assist=$('[data-start-assist]')
   const website=Boolean(seed.manager)
   const labels={antigravity:'Antigravity',codex:'Codex'}
   assert.equal(await current(),'antigravity')
   assert.equal(await weekly.count(),website?1:0)
+  assert.equal(await assist.count(),website?1:0)
+  assert.equal(await $('[data-start=disable]').count(),website?1:0)
   const noDemo=text=>assert(!seed.starters.some(t=>text.includes(t.sample)||text.includes(t.prompt)))
   for(const host of ['antigravity','codex']){
     await select(host)
     assert.equal(await current(),host)
     assert((await $('.send-to').textContent()).includes(labels[host]))
-    if(website)assert.equal(await weekly.isChecked(),false)
+    if(website){
+      assert.equal(await weekly.isChecked(),false)
+      assert.equal(await assist.isChecked(),false)
+      assert.equal(await $('[data-rules]').textContent(),rulesPath(host))
+    }
     await click('setup')
     const payload=await copied()
     noDemo(payload)
     if(website){
       assert.equal(payload,setupText(host,seed.manager,false))
       assert(payload.includes(seed.manager.sha256))
+      assert(!payload.includes('coach.sh'))
     }else{
       assert(payload.includes(labels[host])&&payload.includes('START.md')&&payload.includes('不联网'))
     }
@@ -73,6 +81,19 @@ try{
       await click('preview')
       assert.equal((await $('.intro-copy textarea').inputValue()).trim(),enabled.trim())
       await p.keyboard.press('Escape')
+      await assist.check()
+      assert(await $('.copy-warning').isVisible())
+      await click('setup')
+      const both=await copied()
+      assert.equal(both,setupText(host,seed.manager,true,true))
+      assert(both.includes(seed.manager.coachSha256))
+      assert(both.includes('coach.sh '+host+' enable'))
+      assert.equal(await $('.check-prompt p').textContent(),verifyText(host,null,true))
+      await click('disable')
+      const off=await copied()
+      assert.equal(off,disableText(host,seed.manager))
+      assert(off.includes('coach.sh '+host+' disable'))
+      assert(!off.includes('install.sh'))
     }
   }
   await select('antigravity')

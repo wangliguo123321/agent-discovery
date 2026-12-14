@@ -1,4 +1,4 @@
-import {setupText,verifyText,trialText,statusText} from './connect.mjs'
+import {setupText,verifyText,expectedText,trialText,statusText,disableText,rulesPath} from './connect.mjs'
 
 const tools={antigravity:'Antigravity',codex:'Codex'}
 
@@ -14,7 +14,7 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
   const lastKey='yiji.lastSetup'
   let lastSetup=''
   try{lastSetup=sessionStorage.getItem(lastKey)||''}catch{}
-  function setupChoice(){return host+(weekly?.checked?'-weekly':'-default')}
+  function setupChoice(){return host+(weekly?.checked?'-weekly':'-default')+(assist?.checked?'-assist':'')}
   function warnIfChanged(){
     if(lastSetup&&lastSetup!==setupChoice())$('.copy-warning').hidden=false
   }
@@ -37,8 +37,8 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
   </div>${copyStatus}`
   root.innerHTML=`<div class="welcome-heading">
       <div class="supported">${ui('book-open')} Mac <i></i> ${manager?'安装与更新 · 第 '+esc(manager.revision)+' 期':'离线安装'}</div>
-      <h1>让你的助手学会<em>查手册</em></h1>
-      <p>装好后问「<b class="mention"></b> 怎么整理每周进展？」就能看到操作步骤和官方出处。</p>
+      <h1>只说目标，<em>让助手推荐做法</em></h1>
+      <p>比如「帮我把这周的进展写成周报」。${manager?'开启主动推荐后，助手先写周报，再教你下周怎么省事。':'装好后直接说想做什么，不用记命令。'}</p>
       <div class="quick-example" data-copy-zone><button class="textlink" data-start="quick">${ui('copy')}先试写一份周报，不安装</button>${copyStatus}</div>
       <div class="return-guide" data-copy-zone hidden><a class="textlink"></a><button class="textlink" data-start="single">复制单次试用</button>${copyStatus}</div>
     </div>
@@ -50,24 +50,35 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
         </div>
         <div data-copy-zone>
           <div class="setup-title">${heading(2,manager?'把安装请求发给它':'下载后交给助手安装')}<button class="textlink" data-start="status">${ui('copy')}装过了？只检查</button></div>
-          ${manager?`<p class="start-info">粘贴到 Mac 上的 <b data-tool-name></b> 对话里。发送即允许联网，写入个人技能、两本手册和检查脚本。替换旧版前会先问你。</p>
-          <label class="weekly-check"><input type="checkbox" data-start-weekly autocomplete="off"><span>使用一技之长时，每周最多检查一次更新</span></label>
-          <p class="check-note">不勾选时，新装默认手动检查，已装沿用原设置。更新前会先问你。</p>`:`<div class="offline-first">${download}${projectSteps}</div>`}
+          ${manager?`<p class="start-info">复制后粘贴到 Mac 上的 <b data-tool-name></b> 对话里。发送即允许联网安装个人技能、两本手册和更新检查脚本。替换旧版前会先问你。</p>
+          <div class="assist-choice">
+            <label class="weekly-check"><input type="checkbox" data-start-assist autocomplete="off" aria-describedby="assist-note"><span>按任务主动推荐，每日学一招</span></label>
+            <p class="check-note" id="assist-note">每天首次合适的对话里学一招，之后仍按需推荐。备份后添加个人规则到 <code data-rules></code>，仅按日期去重，不记录问题。</p>
+          </div>
+          <label class="weekly-check"><input type="checkbox" data-start-weekly autocomplete="off" aria-describedby="weekly-note"><span>使用时每周最多联网检查一次更新</span></label>
+          <p class="check-note" id="weekly-note">新装默认手动检查。已装过？勾选想开启的选项再发送，其余设置不变。</p>`:`<div class="offline-first">${download}${projectSteps}</div>`}
           <p class="grant-note">${manager?'':'离线安装会写入个人技能和手册。'}一技之长免费，发送对话会使用助手自身额度。</p>
           <p class="copy-warning" role="alert" hidden>选项已改变，剪贴板不会自动更新。请重新复制，再粘贴发送。</p>
           ${setup}
         </div>
       </div>
-      <div class="welcome-check" data-copy-zone>
-        ${heading(3,'新开对话，确认能用了')}
-        <p class="start-info">等助手确认已装好两本手册，在 <b data-tool-name></b> 另开一个本地对话，发送下面的问题。</p>
-        <div class="check-prompt">
-          <p></p>
-          <button class="textlink" data-start="verify">${ui('copy')} 复制验证问题</button>
+      <div class="welcome-check">
+        ${heading(3,'新开对话，像平时一样问')}
+        <p class="start-info">等助手确认已装好，在本机 <b data-tool-name></b> 新开对话。直接说你想做的事，或试试这道题。</p>
+        <div data-copy-zone>
+          <div class="check-prompt">
+            <p></p>
+            <button class="textlink" data-start="verify">${ui('copy')} 复制验证问题</button>
+          </div>
+          ${copyStatus}
         </div>
-        ${copyStatus}
-        <div class="check-tip">${ui('circle-check')}<p><b>怎样算成功？</b> 回答里有具体用法、手册期号${manager?'（本版第 '+esc(manager.revision)+' 期）':''}和官方链接。只说“文件已保存”还需验证。</p></div>
-        <p class="grant-note">接入后由你主动提问。每周检查只查新版，不会每天推送。每日推荐插件可另选。</p>
+        <div class="check-tip">${ui('circle-check')}<p><b>期待看到什么？</b> <span class="expected"></span></p></div>
+        <p class="grant-note">只看答案无法确认是否已接入。想确认助手有没有识别，请用第 2 步的「装过了？只检查」。</p>
+        ${manager?`<div class="assist-help" data-copy-zone>
+          <p class="start-info"><b>每日一技什么时候出现？</b> 开启主动推荐后，第一条相关建议就是当天的一技。没有合适的对话时，不会在后台推送。</p>
+          <button class="textlink" data-start="disable">${ui('copy')} 复制关闭主动推荐的请求</button>
+          ${copyStatus}
+        </div>`:''}
       </div>
     </div>
     <div class="start-more">
@@ -112,22 +123,26 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
     $('.sample-chat').innerHTML=`<div class="said"><b>帮我${esc(task.title)}。</b>${esc(task.sample)}</div>
       <div class="replied"><span>${ui('sparkles')}</span><p>${esc(task.preview)}</p></div>`
   }
-  const weekly=$('[data-start-weekly]')
+  const weekly=$('[data-start-weekly]'),assist=$('[data-start-assist]')
   function select(value){
     const next=value==='codex'?'codex':'antigravity'
     if(next===host)return
     host=next
     if(weekly)weekly.checked=false
+    if(assist){
+      assist.checked=false
+      $('[data-rules]').textContent=rulesPath(host)
+    }
     for(const b of root.querySelectorAll('[data-host]'))b.setAttribute('aria-pressed',String(b.dataset.host===host))
     for(const label of root.querySelectorAll('[data-tool-name]'))label.textContent=tools[host]
     clearCopies()
     if(!root.hidden)warnIfChanged()
     $('.send-to span').textContent='复制给 '+tools[host]
     const g=lesson()
-    $('.mention').textContent=host==='codex'?'$yiji':'/yiji'
-    $('.retry-mention').textContent=$('.mention').textContent
+    $('.retry-mention').textContent=host==='codex'?'$yiji':'/yiji'
     $('.quick-example').hidden=Boolean(g)
-    $('.check-prompt p').textContent=verifyText(host,g)
+    $('.check-prompt p').textContent=request('verify')
+    $('.expected').textContent=expectedText(host,g)
     $('.return-guide').hidden=!g
     if(g){
       $('.return-guide a').href='#guide/'+g.id
@@ -138,7 +153,11 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
   function lesson(){return origin?.id.startsWith(host+'-')?origin:null}
   choose(active)
   select(typeof initialHost==='function'?initialHost():initialHost)
-  weekly?.addEventListener('change',()=>{clearCopies();warnIfChanged()})
+  for(const input of [weekly,assist])input?.addEventListener('change',()=>{
+    clearCopies()
+    warnIfChanged()
+    $('.check-prompt p').textContent=request('verify')
+  })
 
   function inspect(text,manual,lite=false){
     openPanel(top('一技之长')+`<div class="inside intro-copy"><h2 id="dialogTitle">${manual?'请手动复制下方文字':lite?'精简版安装请求':'安装请求预览'}</h2>
@@ -149,8 +168,9 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
     box.focus();box.select()
   }
   function request(act){
-    if(act==='verify')return verifyText(host,lesson())
+    if(act==='verify')return verifyText(host,lesson(),assist?.checked)
     if(act==='status')return statusText(host)
+    if(act==='disable')return disableText(host,manager)
     if(act==='quick')return trialText({id:'codex-scheduled-report'})
     if(act==='single')return trialText(lesson())
     if(act==='try')return active.prompt+'\n\n以下是虚构的试用素材。\n'+active.sample
@@ -158,7 +178,7 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
       return ['请只给当前 Mac 上的 '+tools[host]+' 安装一技之长精简版。无需演示。',common.scope,common.host,common.file,common.verify,common.block].join('\n\n')
     }
     if(!manager||act==='phrase')return '请在 Mac 上只为 '+tools[host]+' 安装当前 yiji 项目里的「一技之长」完整版。请先阅读 START.md，使用本地文件，不联网，跳过任务演示。安装后核对技能和两本手册，报告实际识别情况，并从手册中找一条用法，附期号和官方链接。'
-    return setupText(host,manager,weekly.checked)
+    return setupText(host,manager,weekly.checked,assist.checked)
   }
   root.addEventListener('click',async e=>{
     const b=e.target.closest('[data-start]')
@@ -188,7 +208,7 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
     copiedSetup(choice)
     warnIfChanged()
     if(requestId!==copyId||root.hidden)return
-    const detail=({try:'已复制试用示例，不会安装。',single:'已复制单次试用。',quick:'已复制周报试用，不会安装。',status:'已复制只读检查，不会安装或更改每周检查设置。',verify:'已复制验证问题。请新开对话。',lite:'已复制精简版。'})[act]||'已复制安装请求。'
+    const detail=({try:'已复制试用示例，不会安装。',single:'已复制单次试用。',quick:'已复制周报试用，不会安装。',status:'已复制只读检查，不会安装或更改设置。',disable:'已复制关闭请求。发送后保留手册和检查设置。',verify:'已复制验证问题。请新开对话。',lite:'已复制精简版。'})[act]||'已复制安装请求。'
     result.innerHTML=`${ui('check')}<span>${detail}回到 Mac 上的 ${tools[host]}，按 <b>⌘ V</b> 粘贴并发送。</span>`
   })
   return {open(value,g){origin=g;host=undefined;select(value);warnIfChanged()}}
