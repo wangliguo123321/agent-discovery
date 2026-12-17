@@ -6,20 +6,34 @@ final class MenuApp: NSObject, NSApplicationDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     private let software = SoftwareUpdates(installed: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String)
+    private let loginItem = LoginItem()
+    private lazy var installButton = NSButton(title: "", target: self, action: #selector(installUpdate(_:)))
     private var unread = false
     private let page = DailyPage(file: Bundle.main.url(forResource: "today", withExtension: "html")!,
                                  store: .default())
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let atLogin = LoginItem.launchedAtLogin
+        loginItem.configure()
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         let initialOptIn = CommandLine.arguments.contains("--enable-update-checks")
-        if initialOptIn { software.enabled = true }
+        software.start(optIn: initialOptIn)
         software.changed = { [weak self] in self?.refreshTitle() }
         refreshTitle()
         let card = NSViewController()
-        card.view = page.web
+        // Keep the installation action in AppKit, out of the HTML message bridge.
+        let stack = NSStackView(views: [installButton, page.web])
+        stack.orientation = .vertical
+        stack.spacing = 0
+        stack.alignment = .centerX
+        page.web.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        installButton.bezelStyle = .rounded
+        installButton.contentTintColor = .systemBlue
+        installButton.setContentHuggingPriority(.required, for: .vertical)
+        installButton.setContentCompressionResistancePriority(.required, for: .vertical)
+        card.view = stack
         popover.behavior = .transient
         popover.contentViewController = card
         page.onBadge = { [weak self] value in
@@ -39,7 +53,7 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         page.load(enableContentUpdates: initialOptIn)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(activated(_:)),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
-        show()
+        if !atLogin { show() }
     }
 
     // No polling, no window / document access and no app identifiers passed to the page.
@@ -48,7 +62,6 @@ final class MenuApp: NSObject, NSApplicationDelegate {
               let id = app.bundleIdentifier, ["com.openai.codex", "com.openai.chat"].contains(id)
         else { return }
         page.opened()
-        software.check()
     }
 
     private func refreshTitle() {
@@ -59,9 +72,17 @@ final class MenuApp: NSObject, NSApplicationDelegate {
             .baselineOffset: 1.5,
             .foregroundColor: unread ? NSColor.systemBlue : NSColor.clear
         ]))
-        if let next = software.available {
+        let next = software.available
+        installButton.isHidden = next == nil && software.progress == nil
+        installButton.isEnabled = next != nil && !software.busy
+        installButton.identifier = next.map { NSUserInterfaceItemIdentifier($0) }
+        installButton.title = software.progress ?? next.map { "安装 v" + $0 + " 并重启一技之长" } ?? ""
+        if let transfer = software.progress {
+            title.append(NSAttributedString(string: " " + transfer))
+            button.toolTip = transfer
+        } else if let next {
             title.append(NSAttributedString(string: "新版本", attributes: [.foregroundColor: NSColor.systemOrange]))
-            button.toolTip = "一技之长 v\(next) 可用，右键查看更新"
+            button.toolTip = "一技之长 v\(next) 可用，点开安装更新"
         } else {
             button.toolTip = unread ? "一技之长 · 有新内容" : "一技之长 · 查看今日卡片"
         }
@@ -75,12 +96,10 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         popover.contentSize = NSSize(width: 390, height: max(260, min(590, maxHeight)))
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         page.opened()
-        software.check()
     }
 
     @objc private func toggleAutoCheck() {
         software.enabled.toggle()
-        software.check()
     }
 
     @objc private func viewRelease() {
@@ -89,23 +108,13 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.open(url)
     }
 
-    @objc private func checkSoftware() {
-        // Only a manual check opens a result dialog. Automatic checks update the menu.
-        software.check(manual: true) { [weak self] in
-            guard let self else { return }
-            let alert = NSAlert()
-            alert.messageText = self.software.status
-            if let version = self.software.available {
-                alert.informativeText = "当前 v\(self.software.installed)，可到 GitHub 查看 v\(version) 的说明与下载。"
-                alert.addButton(withTitle: "查看发布页")
-                alert.addButton(withTitle: "稍后")
-                if alert.runModal() == .alertFirstButtonReturn { self.viewRelease() }
-            } else {
-                alert.informativeText = "当前版本 v\(self.software.installed)"
-                alert.addButton(withTitle: "知道了")
-                alert.runModal()
-            }
-        }
+    @objc private func checkSoftware() { software.check() }
+
+    @objc private func installUpdate(_ sender: NSObject) {
+        let version = (sender as? NSMenuItem)?.representedObject as? String
+            ?? (sender as? NSButton)?.identifier?.rawValue
+        guard let version else { return }
+        software.install(version)
     }
 
     @objc private func toggle() {
@@ -116,13 +125,18 @@ final class MenuApp: NSObject, NSApplicationDelegate {
             menu.addItem(.separator())
             menu.addItem(withTitle: "v\(software.installed) · " + software.status, action: nil, keyEquivalent: "")
             if let next = software.available {
+                let install = menu.addItem(withTitle: "安装 v\(next) 并重启一技之长",
+                                           action: software.busy ? nil : #selector(installUpdate(_:)), keyEquivalent: "")
+                install.representedObject = next
+                install.target = self
                 menu.addItem(withTitle: "查看 v\(next) 发布页 ↗", action: #selector(viewRelease), keyEquivalent: "").target = self
             }
-            menu.addItem(withTitle: "检查软件更新…", action: software.checking ? nil : #selector(checkSoftware), keyEquivalent: "").target = self
+            menu.addItem(withTitle: "检查软件更新…", action: software.busy ? nil : #selector(checkSoftware), keyEquivalent: "").target = self
             let auto = menu.addItem(withTitle: "自动检查 GitHub 软件更新", action: #selector(toggleAutoCheck), keyEquivalent: "")
             auto.target = self
             auto.state = software.enabled ? .on : .off
             menu.addItem(.separator())
+            menu.addItem(loginItem.menuItem())
             menu.addItem(withTitle: "退出一技之长", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             item.menu = menu
             item.button?.performClick(nil)

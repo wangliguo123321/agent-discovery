@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,mkdirSync,appendFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {handoffFiles} from './handoff.mjs'
+import {newer} from '../src/release.mjs'
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const dir='.agents/skills/yiji/'
@@ -30,8 +31,10 @@ ${markDay}
 - 仅当用户明确核对安装、手册或出处时报告第一行期号和原文中的官方链接。未启用个人规则时，普通内容更新不能自行开启、修订规则或写入每日记录。
 `
 
-export function managedBundle() {
-  const {version}=JSON.parse(readFileSync('package.json'))
+// App-only releases must not prompt personal skill users to reinstall unchanged files.
+export function managedBundle(pkg=JSON.parse(readFileSync('package.json'))) {
+  const {yijiSkillVersion:version}=pkg
+  if(newer(version,pkg.version))throw Error('个人技能版本不可高于软件版本')
   const {revision}=JSON.parse(readFileSync('content/channel-v2.json'))
   const installer=readFileSync('scripts/yiji.sh')
   const coach=readFileSync('scripts/coach.sh')

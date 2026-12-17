@@ -109,6 +109,18 @@ for (const host of Object.keys(roots)) {
   })
 }
 
+test('a menu-only release preserves every managed skill file and the installer target',async ()=>{
+  const {managedBundle}=await import('../scripts/managed.mjs')
+  const current=JSON.parse(read(new URL('../package.json',import.meta.url)))
+  const skillVersion=current.yijiSkillVersion
+  const previous=managedBundle({version:skillVersion,yijiSkillVersion:skillVersion})
+  assert.equal(previous.metadata.version,skillVersion)
+  assert.deepEqual(managedBundle(),previous)
+  assert.deepEqual(managedBundle({version:'2.0.0',yijiSkillVersion:'1.0.0'}),managedBundle({version:'1.0.0',yijiSkillVersion:'1.0.0'}))
+  assert.throws(()=>managedBundle({version:'1.0.0',yijiSkillVersion:'1.0.1'}),/个人技能版本/)
+  assert.throws(()=>managedBundle({version:'1.0.0'}),/稳定版/)
+})
+
 mac('the release bundle matches the installer pin, guide titles and installed skill',async t=>{
   const {managedBundle}=await import('../scripts/managed.mjs')
   const {metadata,files}=managedBundle()

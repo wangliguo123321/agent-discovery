@@ -21,7 +21,8 @@ try {
   const size=k=>active[k].length
   assert.ok(size('codex')>0 && size('antigravity')>0)
   assert.equal(await $('.card').count(),size('codex')+size('antigravity'))
-  const capture = name=>p.screenshot({path:'artifacts/'+name+'.png'})
+  // The first screenshot on a hosted Mac can exceed the interaction timeout.
+  const capture = name=>p.screenshot({path:'artifacts/'+name+'.png',timeout:15000})
   await capture('desktop')
   const h=await $('#featured h1').textContent()
   await $('.cycle button').last().click()

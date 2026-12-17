@@ -1,6 +1,7 @@
 {
   "name": "agent-discovery",
-  "version": "0.10.0",
+  "version": "0.11.0",
+  "yijiSkillVersion": "0.10.0",
   "private": true,
   "description": "一技之长 · 给 Codex 与 Antigravity 的每日一技和中文使用手册",
   "type": "module",

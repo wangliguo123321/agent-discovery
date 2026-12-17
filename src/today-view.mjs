@@ -52,8 +52,9 @@ export function mountToday({root,guides,learned,bridge,close,changed}){
       <p>开启后，${bridge?'菜单栏应用运行时，每天首次切回 ChatGPT、Codex 或打开卡片':'每天首次打开或回到这个页面'}会检查一次 OpenAI 官方更新。新功能从发布次日起优先展示，保留 7 天。</p>
       <label class="yj-option"><input type="checkbox" ${info.enabled?'checked':''}>自动检查官方新功能</label>
       <small role="status">${sync}</small>
-      ${bridge?'<p>要检查一技之长软件版本，请右键菜单栏的「一技」。</p>':''}
       <p>此开关只请求公开更新流，不上传对话。不调用模型，也不往聊天发消息。未整理的更新只展示官方摘要和原文链接。</p>
+      ${bridge?'<p><b>更新应用</b>　右键菜单栏的「一技」，可检查软件更新、设置自动检查和登录时启动。</p>':
+        '<p><a class="yj-details" href="https://github.com/wangliguo123321/agent-discovery/releases/latest" target="_blank" rel="noopener noreferrer">获取 Mac 菜单栏应用 ↗</a><br>适用于 Apple 芯片、macOS 13 及以上。v0.10 需要手动升级一次。自 v0.11 起，开启自动检查后可在更新提示里点安装。应用未经 Apple 公证，如被拦截可继续用网页版。</p>'}
       <p>没有新消息就从手册里挑一招。跳过的卡片会在这里隐藏。</p>
       ${button('reset','恢复已跳过的内容')}${bridge?button('quit','退出一技之长'):''}`
     }else if(!g){

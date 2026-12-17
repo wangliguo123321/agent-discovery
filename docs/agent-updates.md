@@ -45,6 +45,6 @@
 
 ## 发布时怎么检查
 
-1. 内容变化递增 `content/channel-v2.json` 的 revision，执行 `npm run handoff`。单独改技能行为要递增软件版本。版本号与期号不得倒退，两者都相同但内容有变时客户端拒绝升级。修改执行脚本或扩大权限要另行复核和发布迁移说明。
+1. 内容变化递增 `content/channel-v2.json` 的 revision，执行 `npm run handoff`。修改个人技能行为时递增 package.json 的 yijiSkillVersion，不能高于 version。仅改软件时保留个人技能版本和期号。版本号与期号不得倒退，两者都相同但内容有变时客户端拒绝升级。修改执行脚本或扩大权限要另行复核和发布迁移说明。
 2. 先按[发布规则](release-policy.md)完成 Mac 检查。用 `npm run build:pages` 构建网站，再跑 `node scripts/verify-welcome.mjs` 和 `node scripts/verify-journey.mjs`。检查 `dist/yiji` 文件和校验值，核对安装脚本与清单的摘要，以及启用和停用请求中独立的规则脚本摘要。
 3. 确认公开范围后合入 main。部署成功后，对照站点的 SHA256SUMS，验证接入页、清单、安装脚本、技能和两份手册。若回滚网站，已有高版本用户不会自动降级。通过新的更高版本修复，或经本人确认恢复备份。

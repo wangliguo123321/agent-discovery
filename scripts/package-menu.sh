@@ -10,11 +10,12 @@ node scripts/verify-today.mjs
 mac/build.sh artifacts/today/today.html "$tmp"
 app="$tmp/一技之长.app"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(node -p 'require("./package.json").version')"
-xcrun swiftc -swift-version 6 mac/Today.swift mac/SoftwareUpdates.swift mac/smoke.swift -o "$tmp/check"
+frameworks="$app/Contents/Frameworks"
+xcrun swiftc -swift-version 6 -F "$frameworks" -framework Sparkle -Xlinker -rpath -Xlinker "$frameworks" mac/Today.swift mac/SoftwareUpdates.swift mac/smoke.swift -o "$tmp/check"
 "$tmp/check" "$app/Contents/Resources/today.html"
 ditto -c -k --norsrc --keepParent "$app" "$tmp/Yiji-macOS.zip"
 ditto -x -k "$tmp/Yiji-macOS.zip" "$tmp/verify"
-codesign --verify --strict "$tmp/verify/一技之长.app"
+codesign --verify --deep --strict "$tmp/verify/一技之长.app"
 cmp "$app/Contents/MacOS/Yiji" "$tmp/verify/一技之长.app/Contents/MacOS/Yiji"
 cd release/github
 test ! -e Yiji-macOS.zip && test ! -e Yiji-macOS.zip.sha256 || exit 1

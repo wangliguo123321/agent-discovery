@@ -1,146 +1,236 @@
-import Foundation
+import AppKit
+import Sparkle
 
-/// Only release metadata is read. Opening the release in a browser requires a menu action.
 enum SoftwareRelease {
-    static let api = URL(string: "https://api.github.com/repos/wangliguo123321/agent-discovery/releases/latest")!
     static let page = "https://github.com/wangliguo123321/agent-discovery/releases"
-    static let limit = 512 * 1024
-    enum Result: String { case unpublished, current, available, failed }
-    struct Response: Decodable {
-        struct Asset: Decodable {
-            let name, state, browser_download_url: String
-            let digest: String?
-            let size: Int
-        }
-        let tag_name, html_url, published_at: String
-        let draft, prerelease: Bool
-        let assets: [Asset]
-    }
-
-    static func parts(_ version: String) -> [Int]? {
+    static func build(_ version: String) -> Int? {
         let fields = version.split(separator: ".", omittingEmptySubsequences: false)
         guard fields.count == 3 else { return nil }
-        let numbers = fields.compactMap { field -> Int? in
-            guard field.utf8.count <= 9, let n = Int(field), n >= 0, String(n) == field else { return nil }
-            return n
+        var build = 0
+        for field in fields {
+            guard field.count <= 3, let n = Int(field), (0...999).contains(n), String(n) == field else { return nil }
+            build = build * 1000 + n
         }
-        return numbers.count == 3 ? numbers : nil
+        return build
     }
 
-    static func isNewer(_ candidate: String, than installed: String) -> Bool {
-        guard let current = parts(installed), let next = parts(candidate) else { return false }
-        return current.lexicographicallyPrecedes(next)
-    }
-
-    static func inspect(_ response: URLResponse, data: Data, installed: String) -> (Result, String?) {
-        guard let http = response as? HTTPURLResponse, http.url == api else { return (.failed, nil) }
-        if http.statusCode == 404 { return (.unpublished, nil) }
-        guard http.statusCode == 200, data.count <= limit, http.mimeType == "application/json",
-              let release = try? JSONDecoder().decode(Response.self, from: data),
-              !release.prerelease, !release.draft, release.tag_name.first == "v",
-              ISO8601DateFormatter().date(from: release.published_at) != nil,
-              release.html_url == page + "/tag/" + release.tag_name else { return (.failed, nil) }
-        let next = String(release.tag_name.dropFirst())
-        guard parts(next) != nil, parts(installed) != nil else { return (.failed, nil) }
-        guard isNewer(next, than: installed) else { return (.current, nil) }
-        let filename = "Yiji-macOS.zip"
-        let matches = release.assets.filter { $0.name == filename }
-        guard matches.count == 1, let asset = matches.first, asset.state == "uploaded", asset.size > 0,
-              let digest = asset.digest, digest.hasPrefix("sha256:"), digest.utf8.count == 71,
-              digest.dropFirst(7).utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
-              asset.browser_download_url == page + "/download/" + release.tag_name + "/" + filename
-        else { return (.failed, nil) }
-        return (.available, next)
-    }
-
-    private final class NoRedirect: NSObject, URLSessionTaskDelegate {
-        func urlSession(_ session: URLSession, task: URLSessionTask,
-                        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-                        completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-            completionHandler(nil)
-        }
-    }
-
-    static func fetch(installed: String) async -> (Result, String?) {
-        let config = URLSessionConfiguration.ephemeral
-        config.httpCookieStorage = nil
-        config.httpShouldSetCookies = false
-        config.urlCache = nil
-        config.urlCredentialStorage = nil
-        config.timeoutIntervalForRequest = 10
-        config.timeoutIntervalForResource = 20
-        let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: api)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Yiji-macOS", forHTTPHeaderField: "User-Agent")
-        do {
-            let (bytes, response) = try await session.bytes(for: request)
-            guard response.expectedContentLength <= limit else { return (.failed, nil) }
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                return inspect(response, data: Data(), installed: installed)
-            }
-            var body = Data()
-            for try await byte in bytes {
-                guard body.count < limit else { return (.failed, nil) }
-                body.append(byte)
-            }
-            return inspect(response, data: body, installed: installed)
-        } catch {
-            return (.failed, nil)
-        }
+    static func accepts(version: String, buildNumber: String, installed: String, archive: URL?) -> Bool {
+        guard let current = build(installed), let next = build(version),
+              next > current, String(next) == buildNumber else { return false }
+        return archive?.absoluteString == page + "/download/v" + version + "/Yiji-macOS.zip"
     }
 }
 
+// A background check can advertise a version, never authorize installation.
+// On click we fetch the signed feed again and require exactly the version the user saw.
 @MainActor
-final class SoftwareUpdates {
+final class SoftwareUpdates: NSObject, SPUUserDriver, SPUUpdaterDelegate {
     let installed: String
-    private let defaults: UserDefaults
-    private(set) var checking = false
+    private lazy var updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: self, delegate: self)
+    private var started = false
+    private var approved: String?
+    private var interactive = false
+    private var transfer: String?
+    private(set) var available: String? {
+        didSet { UserDefaults.standard.set(available, forKey: "SparkleNoticeVersion") }
+    }
+    private(set) var status = "尚未检查"
     var changed: () -> Void = {}
     var enabled: Bool {
-        get { defaults.bool(forKey: "SoftwareUpdatesEnabled") }
-        set { defaults.set(newValue, forKey: "SoftwareUpdatesEnabled") }
+        get { updater.automaticallyChecksForUpdates }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "SoftwareUpdatesEnabled")
+            updater.automaticallyChecksForUpdates = newValue
+            if !newValue && approved == nil { available = nil; changed() }
+        }
     }
-    var available: String? {
-        guard let next = defaults.string(forKey: "SoftwareAvailableVersion"),
-              SoftwareRelease.isNewer(next, than: installed) else { return nil }
-        return next
-    }
-    var status: String {
-        if checking { return "正在检查软件更新…" }
-        switch defaults.string(forKey: "SoftwareResult").flatMap(SoftwareRelease.Result.init) {
-        case .unpublished: return "GitHub 暂无公开正式版"
-        case .current: return "已是最新版本"
-        case .failed: return "检查失败，稍后可重试"
-        case .available: return available == nil ? "已更新" : "发现新版本"
-        case nil: return "还没有检查软件更新"
+    var busy: Bool { approved != nil || interactive || updater.sessionInProgress }
+    var progress: String? { transfer }
+
+    init(installed: String) { self.installed = installed }
+
+    func start(optIn: Bool) {
+        let defaults = UserDefaults.standard
+        if optIn { defaults.set(true, forKey: "SoftwareUpdatesEnabled") }
+        updater.automaticallyChecksForUpdates = defaults.bool(forKey: "SoftwareUpdatesEnabled")
+        updater.sendsSystemProfile = false
+        do {
+            try updater.start()
+            started = true
+            // A cached badge can only start a fresh check. Never persist installation consent.
+            if enabled, let next = defaults.string(forKey: "SparkleNoticeVersion"),
+               let n = SoftwareRelease.build(next), let current = SoftwareRelease.build(installed), n > current {
+                available = next
+                status = "发现 v" + next
+            } else {
+                available = nil
+            }
+        } catch {
+            report(error)
         }
     }
 
-    init(installed: String, defaults: UserDefaults = .standard) {
-        self.installed = installed
-        self.defaults = defaults
+    func feedURLString(for updater: SPUUpdater) -> String? {
+        SoftwareRelease.page + "/latest/download/appcast.xml"
     }
 
-    func isDue(now: Date = Date()) -> Bool {
-        guard enabled else { return false }
-        guard let last = defaults.object(forKey: "SoftwareLastAttempt") as? Date else { return true }
-        return !Calendar.current.isDate(now, inSameDayAs: last)
+    func check() {
+        guard started, !busy else { return }
+        interactive = true
+        updater.checkForUpdates()
     }
 
-    func check(manual: Bool = false, completion: (() -> Void)? = nil) {
-        guard !checking && (manual || isDue()) else { return }
-        checking = true
-        defaults.set(Date(), forKey: "SoftwareLastAttempt")
+    func install(_ version: String) {
+        guard started, !busy, available == version else { return }
+        approved = version
+        interactive = true
+        available = nil
+        transfer = "正在核对 v" + version
         changed()
-        Task {
-            let (result, version) = await SoftwareRelease.fetch(installed: installed)
-            defaults.set(result.rawValue, forKey: "SoftwareResult")
-            if result != .failed { defaults.set(version, forKey: "SoftwareAvailableVersion") }
-            checking = false
-            changed()
-            completion?()
+        updater.checkForUpdates()
+    }
+
+    private func reset(_ message: String) {
+        approved = nil
+        interactive = false
+        transfer = nil
+        status = message
+        changed()
+    }
+
+    private func notice(_ title: String, _ message: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "知道了")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+
+    private func report(_ error: Error) {
+        let e = error as NSError
+        let message = approved == nil ? "检查失败" : "更新未完成"
+        let notify = interactive
+        available = nil
+        FileHandle.standardError.write(Data("Sparkle: \(e.domain) \(e.code) \(e.localizedDescription)\n".utf8))
+        reset(message + "，可重试")
+        if notify {
+            let reason: String
+            if e.domain == "Yiji" {
+                reason = e.localizedDescription
+            } else if e.domain == SUSparkleErrorDomain && [3001, 3002, 4005, 4009].contains(e.code) {
+                reason = "安装包未能通过验证或安装，已停止本次更新。"
+            } else {
+                reason = "暂时无法完成更新，请检查网络和应用所在目录的写入权限。"
+            }
+            notice(message, reason + "\n可稍后右键「一技」重新检查。（\(e.code)）")
         }
     }
+
+    func show(_ request: SPUUpdatePermissionRequest, reply: @escaping (SUUpdatePermissionResponse) -> Void) {
+        reply(SUUpdatePermissionResponse(automaticUpdateChecks: enabled, sendSystemProfile: false))
+    }
+    func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
+        status = "正在检查…"
+        changed()
+    }
+
+    func showUpdateFound(with item: SUAppcastItem, state: SPUUserUpdateState,
+                         reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        let version = item.displayVersionString
+        guard item.signingValidationStatus == .succeeded, !item.isInformationOnlyUpdate,
+              SoftwareRelease.accepts(version: version, buildNumber: item.versionString,
+                                      installed: installed, archive: item.fileURL) else {
+            report(NSError(domain: "Yiji", code: 1, userInfo: [NSLocalizedDescriptionKey: "更新签名、版本或来源不匹配。"]))
+            reply(state.stage == .installing ? .skip : .dismiss)
+            return
+        }
+        if approved == version {
+            reply(.install)
+            return
+        }
+        let requested = interactive
+        let moved = approved != nil
+        available = (requested || enabled) ? version : nil
+        reset("发现 v" + version)
+        if requested && !moved {
+            let alert = NSAlert()
+            alert.messageText = "一技之长 v" + version + " 可用"
+            alert.informativeText = "当前是 v" + installed + "。将自动下载、验证并重新打开菜单栏应用。"
+            alert.addButton(withTitle: "安装并重启")
+            alert.addButton(withTitle: "稍后")
+            NSApp.activate(ignoringOtherApps: true)
+            if alert.runModal() == .alertFirstButtonReturn {
+                approved = version
+                available = nil
+                interactive = true
+                reply(.install)
+                return
+            }
+        }
+        reply(state.stage == .installing ? .skip : .dismiss)
+        if moved { notice("发布版本已变化", "请确认新版本后再安装。") }
+    }
+
+    func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
+        let notify = interactive
+        available = nil
+        reset("没有适用的更新")
+        if notify { notice(status, "一技之长 v" + installed) }
+        acknowledgement()
+    }
+    func showUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
+        report(error)
+        acknowledgement()
+    }
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        if let error {
+            if (error as NSError).domain == SUSparkleErrorDomain && (error as NSError).code == 1001 { // Sparkle SUNoUpdateError
+                available = nil
+                reset("没有适用的更新")
+            } else if !status.contains("失败") && !status.contains("未完成") {
+                report(error)
+            }
+        }
+        if approved != nil || interactive { reset("更新已取消") }
+        changed()
+    }
+
+    private func progress(_ label: String) {
+        transfer = label
+        changed()
+    }
+    private var received: UInt64 = 0
+    private var expected: UInt64 = 0
+    func showDownloadInitiated(cancellation: @escaping () -> Void) {
+        received = 0
+        expected = 0
+        progress("正在下载…")
+    }
+    func showDownloadDidReceiveExpectedContentLength(_ length: UInt64) { expected = length }
+    func showDownloadDidReceiveData(ofLength length: UInt64) {
+        received &+= length
+        guard expected > 0 else { return }
+        let percent = Int(min(100, Double(received) * 100 / Double(expected)))
+        let label = "正在下载 \(percent)%"
+        if transfer != label { progress(label) }
+    }
+    func showDownloadDidStartExtractingUpdate() { progress("正在验证并解压…") }
+    func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        guard approved != nil else { reply(.skip); return }
+        progress("正在重启一技之长…")
+        reply(.install)
+    }
+    func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool,
+                              retryTerminatingApplication: @escaping () -> Void) {
+        progress("正在安装…")
+    }
+    func showUpdateInstalledAndRelaunched(_ relaunched: Bool, acknowledgement: @escaping () -> Void) {
+        reset("安装完成")
+        acknowledgement()
+    }
+    func dismissUpdateInstallation() { reset(status) }
+    func showExtractionReceivedProgress(_ progress: Double) {}
+    func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {}
+    func showUpdateReleaseNotesFailedToDownloadWithError(_ error: Error) {}
 }

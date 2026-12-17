@@ -1,6 +1,3 @@
-// xcrun swiftc -swift-version 6 mac/Today.swift mac/SoftwareUpdates.swift mac/smoke.swift -o "$scratch/check"
-// "$scratch/check" [--live] [path/to/一技之长.app/Contents/Resources/today.html]
-// Isolated, no popover, menu item or clipboard. --live explicitly tests the public RSS request.
 import AppKit
 import WebKit
 
@@ -24,64 +21,22 @@ struct Smoke {
 
     enum TestError: Error { case load, invalidBridge, receive, render }
 
-    @MainActor static func testReleases() async throws {
-        let repo = SoftwareRelease.page
-        let tag = "v0.11.0"
-        let filename = "Yiji-macOS.zip"
-        let url = "\(repo)/download/\(tag)/\(filename)"
-        let digest = "sha256:" + String(repeating: "d", count: 64)
-        let asset: [String: Any] = ["name": filename, "size": 100, "state": "uploaded",
-                                    "digest": digest, "browser_download_url": url]
-        let base: [String: Any] = ["tag_name": tag, "html_url": "\(repo)/tag/\(tag)", "draft": false,
-                                   "prerelease": false, "published_at": "2026-12-17T00:00:00Z", "assets": [asset]]
-        func inspect(_ changes: [String: Any] = [:], code: Int = 200, installed: String = "0.10.0",
-                     api: URL = SoftwareRelease.api) -> (SoftwareRelease.Result, String?) {
-            let body = try! JSONSerialization.data(withJSONObject: base.merging(changes) { _, new in new })
-            let response = HTTPURLResponse(url: api, statusCode: code, httpVersion: "HTTP/2",
-                                           headerFields: ["Content-Type": "application/json"])!
-            return SoftwareRelease.inspect(response, data: body, installed: installed)
-        }
-        precondition(inspect() == (.available, "0.11.0"))
-        precondition(inspect(installed: "0.11.0") == (.current, nil))
-        precondition(inspect(installed: "1.0.0") == (.current, nil))
-        precondition(inspect(code: 404) == (.unpublished, nil))
-        for status in [301, 401, 403, 429, 500] { precondition(inspect(code: status) == (.failed, nil)) }
-        precondition(inspect(api: URL(string: "https://example.org")!) == (.failed, nil))
-        for invalid in ["0.1.2-alpha", "00.2.3", "v1.2.3", "1.2", "1.-1.0", "1.2.3.4", "1.2.3/../"] {
-            precondition(SoftwareRelease.parts(invalid) == nil)
-        }
-        let bad: [[String: Any]] = [["prerelease": true], ["draft": true], ["published_at": ""],
-            ["assets": []], ["assets": [asset, asset]], ["html_url": "https://example.org"]]
-        for invalid in bad { precondition(inspect(invalid) == (.failed, nil)) }
-        let badAsset: [[String: Any]] = [["digest": ""], ["size": 0], ["state": "new"], ["name": "other.zip"],
-                                         ["browser_download_url": url + "?next=https://example.org"]]
-        for invalid in badAsset {
-            let changed = asset.merging(invalid) { _, new in new }
-            precondition(inspect(["assets": [changed]]) == (.failed, nil))
-        }
-        let suite = "app.agent-discovery.test-" + UUID().uuidString
-        let prefs = UserDefaults(suiteName: suite)!
-        defer { prefs.removePersistentDomain(forName: suite) }
-        let updates = SoftwareUpdates(installed: "0.10.0", defaults: prefs)
-        precondition(!updates.enabled && !updates.isDue())
-        updates.enabled = true
-        precondition(updates.isDue())
-        prefs.set(Date(), forKey: "SoftwareLastAttempt")
-        precondition(!updates.isDue())
-        precondition(updates.isDue(now: Calendar.current.date(byAdding: .day, value: 1, to: Date())!))
-        prefs.set("0.11.0", forKey: "SoftwareAvailableVersion")
-        precondition(updates.available == "0.11.0")
-        precondition(SoftwareUpdates(installed: "0.11.0", defaults: prefs).available == nil)
-        print("Release checks PASS")
-        if CommandLine.arguments.contains("--live") {
-            let (result, _) = await SoftwareRelease.fetch(installed: "0.10.0")
-            print("GitHub latest", result.rawValue)
-            guard result != .failed else { throw TestError.receive }
-        }
-    }
-
     @MainActor static func check() async throws {
-        try await testReleases()
+        let version = "0.11.0"
+        let url = SoftwareRelease.page + "/download/v0.11.0/Yiji-macOS.zip"
+        func accept(_ archive: String, _ installed: String = "0.10.0", _ build: String = "11000") -> Bool {
+            SoftwareRelease.accepts(version: version, buildNumber: build, installed: installed,
+                                    archive: URL(string: archive))
+        }
+        precondition(accept(url))
+        precondition(!accept(url, version) && !accept(url, "0.12.1"))
+        precondition(!accept(url, "0.10.0", "11001"))
+        precondition(!accept(url + "?other") && !accept(url.replacingOccurrences(of: "github.com", with: "example.org")))
+        precondition(!accept(url.replacingOccurrences(of: "v0.11.0", with: "v0.12.0")))
+        for invalid in ["0.1.2-alpha", "00.2.3", "v1.2.3", "1.2", "1.-1.0", "1.2.3.4", "1.2.3/../", "1.1000.0"] {
+            precondition(SoftwareRelease.build(invalid) == nil)
+        }
+        print("Update version and archive checks PASS")
         for (text, expected) in [
             ("https://learn.chatgpt.com/docs/features/skydive", true),
             ("https://openai.com/index/meet-skydive/", true),
