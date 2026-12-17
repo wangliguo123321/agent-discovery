@@ -30,6 +30,7 @@ final class SoftwareUpdates: NSObject, SPUUserDriver, SPUUpdaterDelegate {
     private var started = false
     private var approved: String?
     private var interactive = false
+    private(set) var presentingAlert = false
     private var transfer: String?
     private(set) var available: String? {
         didSet { UserDefaults.standard.set(available, forKey: "SparkleNoticeVersion") }
@@ -98,13 +99,20 @@ final class SoftwareUpdates: NSObject, SPUUserDriver, SPUUpdaterDelegate {
         changed()
     }
 
+    private func present(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        // Activating the app can move focus before runModal sets NSApp.modalWindow.
+        presentingAlert = true
+        defer { presentingAlert = false }
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal()
+    }
+
     private func notice(_ title: String, _ message: String) {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: "知道了")
-        NSApp.activate(ignoringOtherApps: true)
-        alert.runModal()
+        _ = present(alert)
     }
 
     private func report(_ error: Error) {
@@ -159,8 +167,7 @@ final class SoftwareUpdates: NSObject, SPUUserDriver, SPUUpdaterDelegate {
             alert.informativeText = "当前是 v" + installed + "。将自动下载、验证并重新打开菜单栏应用。"
             alert.addButton(withTitle: "安装并重启")
             alert.addButton(withTitle: "稍后")
-            NSApp.activate(ignoringOtherApps: true)
-            if alert.runModal() == .alertFirstButtonReturn {
+            if present(alert) == .alertFirstButtonReturn {
                 approved = version
                 available = nil
                 interactive = true

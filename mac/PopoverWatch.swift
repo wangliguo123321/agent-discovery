@@ -4,11 +4,20 @@ import AppKit
 // Observe only mouse-down events outside this app while a card is visible. No key monitor.
 @MainActor
 final class PopoverWatch: NSObject {
+    enum Reason {
+        case outsideClick, lostKey, appDeactivated, spaceChanged, systemClose
+
+        func shouldDismiss(promptOpen: Bool, statusPressed: Bool) -> Bool {
+            // A global click belongs to a different app. NSApp.currentEvent can be stale.
+            !promptOpen && (self == .outsideClick || self == .spaceChanged || !statusPressed)
+        }
+    }
+
     typealias Listen = (@escaping @MainActor () -> Void) -> (() -> Void)?
     private let listen: Listen
     private weak var window: NSWindow?
     private var generation = 0
-    private var dismiss: (() -> Void)?
+    private var dismiss: ((Reason) -> Void)?
     private var stopListening: (() -> Void)?
 
     init(listen: @escaping Listen = { outside in
@@ -20,7 +29,7 @@ final class PopoverWatch: NSObject {
         self.listen = listen
     }
 
-    func start(window: NSWindow, dismiss: @escaping () -> Void) {
+    func start(window: NSWindow, dismiss: @escaping (Reason) -> Void) {
         stop()
         self.window = window
         self.dismiss = dismiss
@@ -29,17 +38,22 @@ final class PopoverWatch: NSObject {
         let current = generation
         stopListening = listen { [weak self, weak window] in
             guard let window, window === self?.window, current == self?.generation else { return }
-            self?.lostFocus()
+            self?.dismiss?(.outsideClick)
         }
     }
 
     @objc private func lostFocus() {
-        guard let dismiss else { return }
-        stop()
-        dismiss()
+        // Let AppKit finish moving focus. A sheet or the same card may have taken it back.
+        let current = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, current == generation, let window, !window.isKeyWindow,
+                  NSApp.keyWindow?.parent !== window else { return }
+            dismiss?(.lostKey)
+        }
     }
 
     func stop() {
+        // A protected interaction may veto a dismissal. Keep watching until actual close.
         generation &+= 1
         dismiss = nil
         stopListening?()

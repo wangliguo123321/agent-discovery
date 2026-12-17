@@ -65,14 +65,14 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     @objc private func activated(_ notification: Notification) {
         guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
-        dismissCard()
+        dismissIfNeeded(.appDeactivated)
         guard let id = app.bundleIdentifier, ["com.openai.codex", "com.openai.chat"].contains(id) else { return }
         page.opened()
     }
 
     func popoverDidShow(_ notification: Notification) {
         if let window = popover.contentViewController?.view.window {
-            focusWatch.start(window: window) { [weak self] in self?.cardLostFocus() }
+            focusWatch.start(window: window) { [weak self] reason in self?.dismissIfNeeded(reason) }
         }
     }
 
@@ -83,12 +83,17 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.isShown { popover.close() }
     }
 
-    @objc private func cardLostFocus() {
-        // Let the status item finish its own toggle if the click landed there.
-        if !isStatusPress { dismissCard() }
+    private var promptOpen: Bool {
+        software.presentingAlert || NSApp.modalWindow != nil ||
+            popover.contentViewController?.view.window?.attachedSheet != nil
     }
-    @objc private func spaceChanged() { dismissCard() }
-    func applicationDidResignActive(_ notification: Notification) { dismissCard() }
+
+    private func dismissIfNeeded(_ reason: PopoverWatch.Reason) {
+        guard popover.isShown, reason.shouldDismiss(promptOpen: promptOpen, statusPressed: isStatusPress) else { return }
+        dismissCard()
+    }
+    @objc private func spaceChanged() { dismissIfNeeded(.spaceChanged) }
+    func applicationDidResignActive(_ notification: Notification) { dismissIfNeeded(.appDeactivated) }
 
     private var isStatusPress: Bool {
         guard let button = item.button, let event = NSApp.currentEvent,
@@ -97,7 +102,9 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         return button.bounds.contains(button.convert(event.locationInWindow, from: nil))
     }
 
-    func popoverShouldClose(_ popover: NSPopover) -> Bool { !isStatusPress }
+    func popoverShouldClose(_ popover: NSPopover) -> Bool {
+        PopoverWatch.Reason.systemClose.shouldDismiss(promptOpen: promptOpen, statusPressed: isStatusPress)
+    }
 
     private func refreshTitle() {
         guard let button = item.button else { return }
@@ -126,7 +133,7 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc private func show() {
-        guard let button = item.button else { return }
+        guard !promptOpen, let button = item.button else { return }
         let maxHeight = (button.window?.screen?.visibleFrame.height ?? 650) - 42
         popover.contentSize = NSSize(width: 390, height: max(260, min(590, maxHeight)))
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -153,6 +160,7 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc private func toggle() {
+        guard !promptOpen else { return }
         if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
             dismissCard()
             let menu = NSMenu()

@@ -22,54 +22,89 @@ struct Smoke {
     enum TestError: Error { case load, invalidBridge, receive, render }
 
     // Exercise observer lifetime separately from macOS event delivery.
-    @MainActor static func checkFocus() {
+    @MainActor static func checkFocus() async {
         let card = NSPanel(), other = NSPanel()
         var outside: (@MainActor () -> Void)?
         var active = 0, dismissals = 0
+        var prompt = false, pressingStatus = false
         let watch = PopoverWatch { handler in
             outside = handler
             active += 1
             return { active -= 1 }
         }
         func start(_ window: NSWindow) {
-            watch.start(window: window) { dismissals += 1 }
+            watch.start(window: window) { reason in
+                guard reason.shouldDismiss(promptOpen: prompt, statusPressed: pressingStatus) else { return }
+                dismissals += 1
+                watch.stop() // MenuApp stops in popoverWillClose.
+            }
             precondition(active == 1)
         }
         func resign(_ window: NSWindow) {
             NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
         }
+        func settle() async {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.async { continuation.resume() }
+            }
+        }
+        for reason in [PopoverWatch.Reason.outsideClick, .lostKey, .systemClose, .spaceChanged, .appDeactivated] {
+            precondition(!reason.shouldDismiss(promptOpen: true, statusPressed: false))
+            precondition(reason.shouldDismiss(promptOpen: false, statusPressed: false))
+        }
+        precondition(!PopoverWatch.Reason.systemClose.shouldDismiss(promptOpen: false, statusPressed: true))
         start(card)
         let stale = outside
+        resign(card)
         start(card)
+        await settle()
         stale?()
         precondition(dismissals == 0)
         start(other)
         stale?()
         resign(card)
+        await settle()
         precondition(dismissals == 0)
         resign(other)
+        await settle()
         precondition(dismissals == 1 && active == 0)
         outside?()
         start(card)
+        prompt = true
+        resign(card)
         outside?()
+        await settle()
+        precondition(dismissals == 1 && active == 1)
+        prompt = false
+        pressingStatus = true
+        resign(card)
+        await settle()
+        precondition(dismissals == 1 && active == 1)
+        // A real global click still counts even if the app's last event was on the status item.
+        outside?()
+        pressingStatus = false
         outside?()
         resign(card)
+        await settle()
         precondition(dismissals == 2 && active == 0)
         start(card)
         watch.stop()
         watch.stop()
         resign(card)
         outside?()
+        await settle()
         precondition(dismissals == 2 && active == 0)
         let noMonitor = PopoverWatch { _ in nil }
-        noMonitor.start(window: card) { dismissals += 1 }
+        noMonitor.start(window: card) { _ in dismissals += 1 }
         resign(card)
+        await settle()
+        noMonitor.stop()
         precondition(dismissals == 3)
-        print("Card focus and outside-click callbacks PASS")
+        print("Card focus, protected alerts, status press and outside-click callbacks PASS")
     }
 
     @MainActor static func check() async throws {
-        checkFocus()
+        await checkFocus()
         let version = "0.11.0"
         let url = SoftwareRelease.page + "/download/v0.11.0/Yiji-macOS.zip"
         func accept(_ archive: String, _ installed: String = "0.10.0", _ build: String = "11000") -> Bool {
@@ -85,6 +120,19 @@ struct Smoke {
             precondition(SoftwareRelease.build(invalid) == nil)
         }
         print("Update version and archive checks PASS")
+        let driver = SoftwareUpdates(installed: version)
+        driver.showDownloadInitiated(cancellation: {})
+        driver.showDownloadDidReceiveExpectedContentLength(100)
+        driver.showDownloadDidReceiveData(ofLength: 50)
+        precondition(driver.progress == "正在下载 50%")
+        driver.showDownloadDidStartExtractingUpdate()
+        precondition(driver.progress == "正在验证并解压…")
+        var rejected = false
+        driver.showReady(toInstallAndRelaunch: { rejected = $0 == .skip })
+        precondition(rejected)
+        driver.dismissUpdateInstallation()
+        precondition(driver.progress == nil)
+        print("Update progress and missing approval rejection PASS")
         for (text, expected) in [
             ("https://learn.chatgpt.com/docs/features/skydive", true),
             ("https://openai.com/index/meet-skydive/", true),
