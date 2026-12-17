@@ -28,6 +28,6 @@
 
 允许发布首页、插件说明、消息样例与更新流、工具索引、接入说明、三个 Mac ZIP 和校验和。网站另提供与页面内嵌内容一致的 channel-v2.json，校验和写入站点的 SHA256SUMS。额外生成 404 页面和缓存响应头。HTML 本身也含离线附件。提交前需同时检查手册内容、AGENTS.md、技能、插件 Hook 和安装脚本。禁止加入公司资料、真实反馈、个人路径或密钥。收藏和学习进度保存在当前浏览器，不随设备自动同步。
 
-接入文件限于 yiji 目录中的 manifest.txt、install.sh、SKILL.md、antigravity.md、codex.md 和 v0.9.0 新增的 coach.sh。六个文件均在校验清单中。后者单独校验，仅由主动选择启用或停用的用户使用。发布前在 Mac 运行 npm run build:pages、node scripts/verify-welcome.mjs 和 node scripts/verify-journey.mjs，复核脚本和网站复制内容的校验值，详见[用户更新规则](agent-updates.md)。
+接入文件限于 yiji 目录中的 manifest.txt、install.sh、SKILL.md、antigravity.md、codex.md、coach.sh 和 menu-install.sh。七个文件均在校验清单中。主动推荐和菜单栏安装独立选择，分别校验脚本，菜单栏不随个人技能更新。发布前在 Mac 运行 npm run build:pages、node scripts/verify-welcome.mjs 和 node scripts/verify-journey.mjs，复核脚本和网站复制内容的校验值，详见[用户更新规则](agent-updates.md)。
 
 GitHub 上的代码、提交历史、测试和开发文档均对外可见。提交前也要检查网站目录以外的改动。GitHub Release、GitHub Pages 和定时任务独立于这条发布流程。

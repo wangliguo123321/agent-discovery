@@ -41,7 +41,7 @@ export const rulesPath=host=>tools[host].rules
 
 export function statusText(host){
   const t=tools[host]
-  return '请只读检查这台 Mac 上 '+t.name+' 的一技之长（'+t.path+'）。不联网，不执行脚本，不安装、不更新、不改设置。检查 SKILL.md、references 下两本手册的期号，有 .manifest 和 .mode 时读出版本与检查方式。只检查 '+t.rules+' 中是否有一技之长的主动推荐规则，不展示其他规则。只在当前技能列表确实可见时说已识别。只看 ~/Library/Application Support/agent-discovery/'+host+'/ 下是否有今天本机日期的空目录（YYYY-MM-DD）。不要新建、删改或列出其他日期。记录存在只说明当天已占用推荐名额，不能证明我看到了。'+(host==='codex'?'若 ~/.codex/AGENTS.override.md 非空，提示个人规则可能未加载，不读取内容。':'')+'简短说明是否已启用、今日状态和下一步。此轮不触发推荐。'
+  return '请只读检查这台 Mac 上 '+t.name+' 的一技之长（'+t.path+'）。不联网，不执行脚本，不安装、不更新、不改设置。检查 SKILL.md、references 下两本手册的期号，有 .manifest 和 .mode 时读出版本与检查方式。只检查 '+t.rules+' 中是否有一技之长的主动推荐规则，不展示其他规则。只在当前技能列表确实可见时说已识别。只看 ~/Library/Application Support/agent-discovery/'+host+'/ 下是否有今天本机日期的空目录（YYYY-MM-DD）。不要新建、删改或列出其他日期。记录存在只说明当天已占用推荐名额，不能证明我看到了。'+(host==='codex'?'新版 Codex 个人规则按任务推荐，不再写入日期记录。没有记录不能判定未接入。若 ~/.codex/AGENTS.override.md 非空，提示个人规则可能未加载，不读取内容。':'')+'简短说明是否已启用、今日状态和下一步。此轮不触发推荐。'
 }
 
 const validHash=h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h)

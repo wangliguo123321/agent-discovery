@@ -2,7 +2,13 @@
 
 [打开网页版](https://yijizhichang.pages.dev/#today) · [下载正式版](https://github.com/wangliguo123321/agent-discovery/releases/latest)
 
-## 第一次安装或从 v0.10 升级
+## 让助手安装
+
+1. 在 Apple 芯片、macOS 13 或以上的 Mac 打开[开始使用](https://yijizhichang.pages.dev/#start)，点击「复制菜单栏安装请求」，粘贴到本机 Codex 或 Antigravity 对话里发送。想同时接入助手技能，改用下方的「一起安装 Mac 菜单栏」选项。
+2. 助手用系统自带工具核对脚本、下载包、应用标识、版本和签名，再打开应用。同版不重复安装。发现 v0.10.0 会请你确认，退出旧版后再备份、升级。旧版备份保留在个人主目录下单独的隐藏文件夹，助手会给出路径。
+3. 在屏幕顶部点「一技」看卡片，右键可开启自动检查和登录启动。新装默认关闭。应用未经 Apple 公证。系统或公司策略不允许打开时，可[直接看今日卡片](https://yijizhichang.pages.dev/#today)。
+
+## 手动安装或从 v0.10 升级
 
 发行包适用于 Apple 芯片，需 macOS 13 及以上。右键「一技」退出旧版并备份应用。下载 Yiji-macOS.zip 和 Yiji-macOS.zip.sha256，在下载目录执行 `shasum -a 256 -c Yiji-macOS.zip.sha256`。确认 OK 后解压，将「一技之长.app」放进个人应用程序目录 `~/Applications`，双击打开。旧版仅能提示下载，所以这一次需手动更换。应用只有临时签名，未经 Apple 公证，若系统拦截请用网页版或在可信源码上构建。
 

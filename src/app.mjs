@@ -241,6 +241,14 @@ function openToday(){
   today.open()
   openPanel('<span id="dialogTitle" hidden>每日一技</span>')
   panel.append(dailyRoot)
+  if(manager){
+    const shortcut=document.createElement('a')
+    shortcut.href='#start'
+    shortcut.className='textlink daily-install'
+    shortcut.textContent='每天在 Mac 菜单栏看一招 · 交给助手安装 →'
+    shortcut.onclick=()=>{ if(location.hash==='#start')dismiss() }
+    panel.append(shortcut)
+  }
   dailyRoot.querySelector('button')?.focus({preventScroll:true})
 }
 today.open()

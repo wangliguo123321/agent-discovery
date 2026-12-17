@@ -38,12 +38,13 @@ export function managedBundle(pkg=JSON.parse(readFileSync('package.json'))) {
   const {revision}=JSON.parse(readFileSync('content/channel-v2.json'))
   const installer=readFileSync('scripts/yiji.sh')
   const coach=readFileSync('scripts/coach.sh')
+  const menu=readFileSync('mac/install.sh')
   const ag=handoffFiles[dir+'references/antigravity.md']
   const codex=handoffFiles[dir+'references/codex.md']
   const manifest=[1,version,revision,sha(skill),sha(ag),sha(codex)].join(' ')+'\n'
   return {
-    metadata:{version,revision,sha256:sha(installer),coachSha256:sha(coach),target:sha(manifest)},
-    files:{'manifest.txt':manifest,'install.sh':installer,'coach.sh':coach,'SKILL.md':skill,'antigravity.md':ag,'codex.md':codex}
+    metadata:{version,revision,sha256:sha(installer),coachSha256:sha(coach),menuSha256:sha(menu),target:sha(manifest)},
+    files:{'manifest.txt':manifest,'install.sh':installer,'coach.sh':coach,'menu-install.sh':menu,'SKILL.md':skill,'antigravity.md':ag,'codex.md':codex}
   }
 }
 

@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url'
 import {execFileSync} from 'node:child_process'
 import {chromium} from 'playwright-core'
 import {setupText,verifyText,disableText,rulesPath} from '../src/connect.mjs'
+import {menuRequest} from '../src/menu-request.mjs'
 
 const scratch=mkdtempSync(join(tmpdir(),'agent-discovery-welcome-'))
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -38,11 +39,14 @@ try{
   const current=()=>$('.host-choice [aria-pressed=true]').getAttribute('data-host')
   const weekly=$('[data-start-weekly]')
   const assist=$('[data-start-assist]')
+  const menu=$('[data-start-menu]')
   const website=Boolean(seed.manager)
   const labels={antigravity:'Antigravity',codex:'Codex'}
   assert.equal(await current(),'codex')
   assert.equal(await weekly.count(),website?1:0)
   assert.equal(await assist.count(),website?1:0)
+  assert.equal(await menu.count(),website?1:0)
+  assert.equal(await $('[data-start=menu]').count(),website?1:0)
   assert.equal(await $('[data-start=disable]').count(),website?1:0)
   const noDemo=text=>assert(!seed.starters.some(t=>text.includes(t.sample)||text.includes(t.prompt)))
   for(const host of ['antigravity','codex']){
@@ -52,6 +56,7 @@ try{
     if(website){
       assert.equal(await weekly.isChecked(),false)
       assert.equal(await assist.isChecked(),false)
+      assert.equal(await menu.isChecked(),false)
       assert.equal(await $('[data-rules]').textContent(),rulesPath(host))
     }
     await click('setup')
@@ -89,6 +94,29 @@ try{
       assert(both.includes(seed.manager.coachSha256))
       assert(both.includes('coach.sh '+host+' enable'))
       assert.equal(await $('.check-prompt p').textContent(),verifyText(host,null,true))
+      await menu.check()
+      assert(await $('.copy-warning').isVisible())
+      assert.equal(await copied(),both)
+      await click('setup')
+      const combined=await copied()
+      const appOnly=menuRequest(seed.manager.menuSha256)
+      assert(combined.includes(both)&&combined.endsWith(appOnly))
+      assert(!await $('.copy-warning').isVisible())
+      await click('preview')
+      assert.equal(await $('.intro-copy textarea').inputValue(),combined)
+      await p.keyboard.press('Escape')
+      await menu.uncheck()
+      assert(await $('.copy-warning').isVisible())
+      await menu.check()
+      await click('menu-preview')
+      assert.equal(await $('.intro-copy textarea').inputValue(),appOnly)
+      assert.equal(await copied(),combined)
+      await p.keyboard.press('Escape')
+      await click('menu')
+      assert.equal(await copied(),appOnly)
+      assert(appOnly.includes(seed.manager.menuSha256))
+      assert(!appOnly.includes(seed.manager.sha256)&&!appOnly.includes(seed.manager.coachSha256))
+      assert(await $('.menu-only .step-result').isVisible())
       await click('disable')
       const off=await copied()
       assert.equal(off,disableText(host,seed.manager))
@@ -136,6 +164,12 @@ try{
   assert.equal(await $('#dialogTitle').textContent(),'请手动复制下方文字')
   assert.equal((await $('.intro-copy textarea').inputValue()).trim(),expected.trim())
   await p.keyboard.press('Escape')
+  if(website){
+    await click('menu')
+    assert.equal(await $('#dialogTitle').textContent(),'请手动复制下方文字')
+    assert.equal(await $('.intro-copy textarea').inputValue(),menuRequest(seed.manager.menuSha256))
+    await p.keyboard.press('Escape')
+  }
   await $('[data-key=weekly]').click()
   for(const width of [1000,915,900,851,768,675,390,320]){
     await p.setViewportSize({width,height:850})

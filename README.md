@@ -2,6 +2,8 @@
 
 刚装好 Antigravity 或 Codex，不知道它还会什么？[打开一技之长](https://yijizhichang.pages.dev/)，无需安装插件。也可以从 GitHub 下载[离线手册](docs/handbook.html)的原始 HTML，在浏览器打开。
 
+**每天在 Mac 菜单栏看一招？** 打开[安装页](https://yijizhichang.pages.dev/#start)，点「复制菜单栏安装请求」，粘贴到本机 Codex 或 Antigravity 发送。助手会下载、核验并打开应用。看到屏幕顶部的「一技」就能点开试用。
+
 **想让助手在工作中主动教你一招？** 在 Mac 上打开[接入页](https://yijizhichang.pages.dev/#start)，选择助手，勾选「按任务主动推荐用法」，把安装请求发给它。下次只管说想做什么，无需记住命令或产品名。
 
 **以前下载过离线手册？** 在[网页版消息中心](https://yijizhichang.pages.dev/#messages)下载内容包，回到旧手册的「消息中心」导入并确认。这个操作只更新讲解。想使用最新界面，打开网页版即可。
@@ -16,7 +18,7 @@
 
 [先看今日卡片](https://yijizhichang.pages.dev/#today) · [下载最新正式版](https://github.com/wangliguo123321/agent-discovery/releases/latest) · [安装与构建](mac/README.md)
 
-1. **首次安装或从 v0.10 升级**　适用于 Apple 芯片的 Mac，需 macOS 13 或以上。先退出正在运行的旧版，从发布页下载 `Yiji-macOS.zip`，用同名 `.sha256` 文件核对后解压。请将「一技之长」放入个人应用程序文件夹后打开。应用未经 Apple 公证，如被系统拦截，可继续用网页版。
+1. **自己安装或从 v0.10 升级**　适用于 Apple 芯片的 Mac，需 macOS 13 或以上。先退出正在运行的旧版，从发布页下载 `Yiji-macOS.zip`，用同名 `.sha256` 文件核对后解压。请将「一技之长」放入个人应用程序文件夹后打开。应用未经 Apple 公证，如被系统拦截，可继续用网页版。
 2. **日常使用**　左键点菜单栏的「一技」看今日卡片，在「更新设置」里开启官方新功能检查。右键点「一技」，可分别勾选「登录时自动启动」和「自动检查 GitHub 软件更新」。应用不读聊天，也不在对话里定时发消息。
 3. **从 v0.11 起更新应用**　开启自动检查后，GitHub 发布新版会在下次检查时触发提示。点开「一技」，选「安装 … 并重启一技之长」。Sparkle 会下载更新、校验签名、安装并重启应用。个人技能和插件保持原样。
 

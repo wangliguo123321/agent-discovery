@@ -22,3 +22,4 @@ test ! -e Yiji-macOS.zip && test ! -e Yiji-macOS.zip.sha256 || exit 1
 cp "$tmp/Yiji-macOS.zip" .
 shasum -a 256 Yiji-macOS.zip > Yiji-macOS.zip.sha256
 shasum -a 256 -c Yiji-macOS.zip.sha256
+(cd ../.. && node scripts/verify-menu-install.mjs release/github)
