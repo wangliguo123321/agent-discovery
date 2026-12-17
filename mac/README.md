@@ -7,6 +7,7 @@
 发行包适用于 Apple 芯片，需 macOS 13 及以上。右键「一技」退出旧版并备份应用。下载 Yiji-macOS.zip 和 Yiji-macOS.zip.sha256，在下载目录执行 `shasum -a 256 -c Yiji-macOS.zip.sha256`。确认 OK 后解压，将「一技之长.app」放进个人应用程序目录 `~/Applications`，双击打开。旧版仅能提示下载，所以这一次需手动更换。应用只有临时签名，未经 Apple 公证，若系统拦截请用网页版或在可信源码上构建。
 
 - 左键「一技」看今日卡片。蓝点表示未读。点「更新设置」可开启[官方新功能检查](https://learn.chatgpt.com/docs/changelog/rss.xml)。每天首次使用时同步，筛选见[来源说明](../docs/sources.md)。应用只判断 ChatGPT 和 Codex 是否切到前台，不读取聊天或屏幕。
+- 卡片失去焦点、切换到其他应用或点击外部时自动收起。仅在卡片显示期间监听其他应用的鼠标按下事件，忽略点击内容和坐标。收起即移除监听，不监听键盘。
 - 右键「一技」可勾选「登录时自动启动」。如果系统需要批准，按菜单提示打开登录项。关闭后下次登录不再启动。
 - 右键勾选「自动检查 GitHub 软件更新」。程序运行时 Sparkle 通常每 24 小时检查一次，也可随时右键「检查软件更新」。新安装默认关闭。旧版已开启时保留设置。
 - 菜单栏出现「新版本」时，点开卡片，选择「安装 v… 并重启一技之长」。应用会再次核对版本，从 GitHub 下载，验签后替换自身并重启。如果发行版本变化，需要重新确认。若目录需要管理员权限，macOS 可能另外要求授权。公司电脑遵循组织政策。
@@ -22,7 +23,7 @@ out=$(mktemp -d artifacts/today/preview-XXXXXXXX)
 mac/build.sh artifacts/today/today.html "$out"
 app="$out/一技之长.app"
 frameworks="$PWD/$app/Contents/Frameworks"
-xcrun swiftc -swift-version 6 -F "$frameworks" -framework Sparkle -Xlinker -rpath -Xlinker "$frameworks" mac/Today.swift mac/SoftwareUpdates.swift mac/smoke.swift -o "$out/check"
+xcrun swiftc -swift-version 6 -F "$frameworks" -framework Sparkle -Xlinker -rpath -Xlinker "$frameworks" mac/Today.swift mac/PopoverWatch.swift mac/SoftwareUpdates.swift mac/smoke.swift -o "$out/check"
 "$out/check" "$app/Contents/Resources/today.html"
 ```
 

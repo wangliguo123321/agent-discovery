@@ -2,9 +2,10 @@ import AppKit
 import WebKit
 
 @MainActor
-final class MenuApp: NSObject, NSApplicationDelegate {
+final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
+    private let focusWatch = PopoverWatch()
     private let software = SoftwareUpdates(installed: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String)
     private let loginItem = LoginItem()
     private lazy var installButton = NSButton(title: "", target: self, action: #selector(installUpdate(_:)))
@@ -35,6 +36,8 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         installButton.setContentCompressionResistancePriority(.required, for: .vertical)
         card.view = stack
         popover.behavior = .transient
+        popover.animates = false
+        popover.delegate = self
         popover.contentViewController = card
         page.onBadge = { [weak self] value in
             self?.unread = value
@@ -53,16 +56,48 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         page.load(enableContentUpdates: initialOptIn)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(activated(_:)),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(spaceChanged),
+            name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
         if !atLogin { show() }
     }
 
     // No polling, no window / document access and no app identifiers passed to the page.
     @objc private func activated(_ notification: Notification) {
         guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              let id = app.bundleIdentifier, ["com.openai.codex", "com.openai.chat"].contains(id)
-        else { return }
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+        dismissCard()
+        guard let id = app.bundleIdentifier, ["com.openai.codex", "com.openai.chat"].contains(id) else { return }
         page.opened()
     }
+
+    func popoverDidShow(_ notification: Notification) {
+        if let window = popover.contentViewController?.view.window {
+            focusWatch.start(window: window) { [weak self] in self?.cardLostFocus() }
+        }
+    }
+
+    func popoverWillClose(_ notification: Notification) { focusWatch.stop() }
+    func applicationWillTerminate(_ notification: Notification) { focusWatch.stop() }
+
+    private func dismissCard() {
+        if popover.isShown { popover.close() }
+    }
+
+    @objc private func cardLostFocus() {
+        // Let the status item finish its own toggle if the click landed there.
+        if !isStatusPress { dismissCard() }
+    }
+    @objc private func spaceChanged() { dismissCard() }
+    func applicationDidResignActive(_ notification: Notification) { dismissCard() }
+
+    private var isStatusPress: Bool {
+        guard let button = item.button, let event = NSApp.currentEvent,
+              event.type == .leftMouseDown || event.type == .rightMouseDown,
+              event.window === button.window else { return false }
+        return button.bounds.contains(button.convert(event.locationInWindow, from: nil))
+    }
+
+    func popoverShouldClose(_ popover: NSPopover) -> Bool { !isStatusPress }
 
     private func refreshTitle() {
         guard let button = item.button else { return }
@@ -119,7 +154,7 @@ final class MenuApp: NSObject, NSApplicationDelegate {
 
     @objc private func toggle() {
         if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
-            popover.performClose(nil)
+            dismissCard()
             let menu = NSMenu()
             menu.addItem(withTitle: "打开今日卡片", action: #selector(show), keyEquivalent: "").target = self
             menu.addItem(.separator())
@@ -142,7 +177,7 @@ final class MenuApp: NSObject, NSApplicationDelegate {
             item.button?.performClick(nil)
             item.menu = nil
         } else if popover.isShown {
-            popover.performClose(nil)
+            dismissCard()
         } else {
             show()
         }

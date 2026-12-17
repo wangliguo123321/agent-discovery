@@ -61,7 +61,7 @@ xcrun swift "$src/icon.swift" "$src/../src/brand.svg" "$temp/Yiji.iconset"
 iconutil -c icns -o "$app/Contents/Resources/Yiji.icns" "$temp/Yiji.iconset"
 xcrun swiftc -swift-version 6 -target "$(uname -m)-apple-macos13.0" -O \
   -F "$app/Contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-  "$src/LoginItem.swift" "$src/Today.swift" "$src/SoftwareUpdates.swift" "$src/main.swift" -o "$app/Contents/MacOS/Yiji"
+  "$src/PopoverWatch.swift" "$src/LoginItem.swift" "$src/Today.swift" "$src/SoftwareUpdates.swift" "$src/main.swift" -o "$app/Contents/MacOS/Yiji"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 mv "$app" "$out"

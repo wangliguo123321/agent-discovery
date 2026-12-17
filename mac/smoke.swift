@@ -21,7 +21,55 @@ struct Smoke {
 
     enum TestError: Error { case load, invalidBridge, receive, render }
 
+    // Exercise observer lifetime separately from macOS event delivery.
+    @MainActor static func checkFocus() {
+        let card = NSPanel(), other = NSPanel()
+        var outside: (@MainActor () -> Void)?
+        var active = 0, dismissals = 0
+        let watch = PopoverWatch { handler in
+            outside = handler
+            active += 1
+            return { active -= 1 }
+        }
+        func start(_ window: NSWindow) {
+            watch.start(window: window) { dismissals += 1 }
+            precondition(active == 1)
+        }
+        func resign(_ window: NSWindow) {
+            NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        }
+        start(card)
+        let stale = outside
+        start(card)
+        stale?()
+        precondition(dismissals == 0)
+        start(other)
+        stale?()
+        resign(card)
+        precondition(dismissals == 0)
+        resign(other)
+        precondition(dismissals == 1 && active == 0)
+        outside?()
+        start(card)
+        outside?()
+        outside?()
+        resign(card)
+        precondition(dismissals == 2 && active == 0)
+        start(card)
+        watch.stop()
+        watch.stop()
+        resign(card)
+        outside?()
+        precondition(dismissals == 2 && active == 0)
+        let noMonitor = PopoverWatch { _ in nil }
+        noMonitor.start(window: card) { dismissals += 1 }
+        resign(card)
+        precondition(dismissals == 3)
+        print("Card focus and outside-click callbacks PASS")
+    }
+
     @MainActor static func check() async throws {
+        checkFocus()
         let version = "0.11.0"
         let url = SoftwareRelease.page + "/download/v0.11.0/Yiji-macOS.zip"
         func accept(_ archive: String, _ installed: String = "0.10.0", _ build: String = "11000") -> Bool {
