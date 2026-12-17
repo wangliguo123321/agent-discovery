@@ -159,10 +159,25 @@ mac('the opt-in prompt explicitly distinguishes a draft from a strict output req
   run()
   assert.equal(read(backups()[0]),old)
   const active=read(file)
-  assert.match(active,/TODAY.*最终答复.*每日一技.*先别发送.*严格格式/)
+  assert.match(active,/不加每日标签.*先别发送.*严格格式/)
+  assert.doesNotMatch(active,/TODAY|单列/)
   assert.equal(active.split('<!-- yiji:coach:v1 -->').length,2)
   run()
   assert.equal(read(file),active)
   run('disable')
   assert.equal(read(file),'个人规则\n附注\n')
+})
+
+mac('upgrade exact v0.9 Codex rules without touching surrounding instructions',t=>{
+  const {file,run,backups}=setup(t)
+  const original='其他约定\n\n<!-- yiji:coach:v1 -->\n'+
+    '已启用主动匹配和每日一技。普通工作请求（如写周报、整理信息、规划、分开改稿、排查或反复做的事）即使只说目标，也先读本机 ~/.agents/skills/yiji/SKILL.md（若存在），查本助手对应条目。优先交付成品，勿擅自执行建议。\n'+
+    '有适用方法时，答复前必须在该个人技能目录运行「对话中的每日一技」去重片段。返回 TODAY 就在最终答复中单列「每日一技 · 功能名」，两句说清用途、入口和如何验证。其他结果不加每日标签，仍按任务自然给一个有用做法。无需点名或用户追问。写草稿、先别发送只限制执行，仍应推荐。明确只要成品、拒绝建议、严格格式、自动任务、子任务或无关闲聊时跳过，禁止写入时不记日期。\n<!-- /yiji:coach:v1 -->\n附注\n'
+  writeFileSync(file,original)
+  run()
+  assert.equal(read(backups()[0]),original)
+  assert.match(read(file),/不加每日标签/)
+  assert.doesNotMatch(read(file),/TODAY/)
+  run('disable')
+  assert.equal(read(file),'其他约定\n附注\n')
 })

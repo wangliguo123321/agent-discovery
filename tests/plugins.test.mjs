@@ -138,14 +138,44 @@ test('natural goals select a live host guide, respecting topic limits and retire
       assert.ok(context.includes(tip.title))
       assert.doesNotMatch(context, /私有资料|8390|一技之长/)
       assert.match(context, /合并为一条/)
+      if (host === 'codex') {
+        assert.match(context, /已有的进度说明或相关答复/)
+        assert.doesNotMatch(context, /每日一技|末尾/)
+      } else {
+        assert.match(context, /每日一技/)
+      }
     }
     const select = (pool, topic) => daily.tipForDate(stamp, pool, topic, host, '每周五整理周报')
-    assert.equal(select(tips, '投资研究'), daily.tipForDate(stamp, tips, '投资研究'))
+    const fallback = (pool, topic) => host === 'codex' ? undefined : daily.tipForDate(stamp, pool, topic)
+    assert.equal(select(tips, '投资研究'), fallback(tips, '投资研究'))
     assert.equal(select(tips, '办公写作').id, host === 'codex' ? 'codex-scheduled-report' : 'antigravity-automation')
     assert.equal(select(tips, '无效'), undefined)
     const retired = tips.filter(tip => tip !== select(tips))
-    assert.equal(select(retired), daily.tipForDate(stamp, retired))
-    assert.equal(daily.tipForDate(stamp, tips, undefined, host, prompt), daily.tipForDate(stamp, tips))
+    assert.equal(select(retired), fallback(retired))
+    assert.equal(daily.tipForDate(stamp, tips, undefined, host, prompt), fallback(tips))
+    assert.equal(daily.tipForDate(stamp, tips, undefined, host), daily.tipForDate(stamp, tips))
+  }
+})
+
+test('Codex matches Mac assistance without assuming access or passing through user data', () => {
+  const stamp = '2026-12-16'
+  const card = { id: 'codex-skydive', title: '一起操作电脑', command: 'Skydive', summary: '用语音指挥 Mac', topics: ['Agent 使用'] }
+  const other = { ...card, id: 'codex-plan', title: '先讨论', command: '/plan' }
+  const tips = [other, card]
+  const prompts = ['我想用语音指挥 Mac 切换应用', '在屏幕上圈出该点的按钮', '能跨应用操作吗？', '操作电脑时我能随时纠正吗？', 'Skydive 怎么用？']
+  for (const goal of prompts) {
+    const text = '隐私-8390。' + goal
+    assert.ok(daily.eligible('codex', { ...events.codex, prompt: text }))
+    const { additionalContext } = daily.suggestion('codex', stamp, tips, 'Agent 使用', text).hookSpecificOutput
+    assert.match(additionalContext, /Skydive.*Mac 版 ChatGPT.*可能尚未开放/)
+    assert.doesNotMatch(additionalContext, /8390|隐私|每日一技|末尾/)
+    assert.equal(daily.tipForDate(stamp, [other], undefined, 'codex', text), undefined)
+    assert.equal(daily.tipForDate(stamp, tips, '投资研究', 'codex', text), undefined)
+    const ag = [{ ...other, id: 'antigravity-plan' }, { ...card, id: 'antigravity-skydive' }]
+    assert.equal(daily.tipForDate('2026-12-13', ag, undefined, 'antigravity', text), ag[0])
+  }
+  for (const text of [undefined, '', '这是我今天的晚餐。', '请翻译这句话', '我在整理电脑里的照片']) {
+    assert.equal(JSON.stringify(daily.suggestion('codex', stamp, tips, undefined, text)), '{}')
   }
 })
 
@@ -192,12 +222,35 @@ function runHook({ paths, home }, host, input, extraEnv = {}) {
   })
 }
 
+test('macOS Codex saves the day for a matching task, including the bundled Skydive guide', { skip: process.platform !== 'darwin' }, async t => {
+  const data = fixture(t, true)
+  const run = prompt => runHook(data, 'codex', JSON.stringify({ ...events.codex, prompt }))
+  const cards = json(join(data.paths.codex, 'scripts/tips.json'))
+  const tip = cards.find(card => card.id === 'codex-skydive')
+  assert.ok(tip)
+  for (const text of [prompt, '我每周末去公园散步', '在屏幕上圈出按钮，别加建议', '用语音操作 Mac，只要答案']) {
+    assert.equal(await run(text), '{}')
+  }
+  const result = await run('测试代号 8390。只在屏幕上圈出这张演示表里冻结首行的入口，先别点击，也不要修改表格。')
+  const { additionalContext } = JSON.parse(result).hookSpecificOutput
+  assert.ok(additionalContext.includes(tip.title))
+  assert.match(additionalContext, /Mac 版 ChatGPT.*可能尚未开放.*共享屏幕/)
+  assert.doesNotMatch(additionalContext, /8390|测试代号|每日一技|末尾/)
+  assert.equal(await run('我想语音指挥电脑切换应用。'), '{}')
+  assert.equal(await run('请帮我先规划再动手。'), '{}')
+  const state = join(data.home, 'Library/Application Support/agent-discovery/codex')
+  const days = readdirSync(state)
+  assert.equal(days.length, 1)
+  assert.deepEqual(readdirSync(join(state, days[0])), [])
+})
+
 test('macOS hook matches an ordinary request once without recording its text', { skip: process.platform !== 'darwin' }, async t => {
   const data = fixture(t, true)
   for (const host of hosts) {
     const field = host === 'codex' ? 'prompt' : 'lastUserInput'
     const input = text => JSON.stringify({ ...events[host], [field]: text })
     assert.equal(await runHook(data, host, input('私有项目-8390。每周整理周报，只给成品。')), '{}')
+    if (host === 'codex') assert.equal(await runHook(data, host, input(prompt)), '{}')
     const normal = input('私有项目-8390。每周五都要整理周报，怎么能省事？不要替我运行。')
     const result = await runHook(data, host, normal)
     assert.ok(result.includes(host === 'codex' ? '入口「定时任务」' : '入口「/automation」'))
@@ -211,9 +264,9 @@ test('macOS hook matches an ordinary request once without recording its text', {
 })
 
 test('macOS hooks race safely across sessions and write no prompts', { skip: process.platform !== 'darwin' }, async t => {
-  const data = fixture(t)
+  const data = fixture(t, true)
   for (const host of hosts) {
-    const input = JSON.stringify(events[host])
+    const input = JSON.stringify(host === 'codex' ? { ...events.codex, prompt: '私有输入-8390，请先规划具体步骤。' } : events[host])
     assert.equal(await runHook(data, host, '{'), '{}')
     for (const extra of [{ source: 'automation' }, { isSubagent: true },
       { lastUserInput: 'JSON only', prompt: 'JSON only' }]) {
@@ -227,9 +280,13 @@ test('macOS hooks race safely across sessions and write no prompts', { skip: pro
     assert.equal(messages.length, 1)
     const result = JSON.parse(messages[0])
     const context = host === 'codex' ? result.hookSpecificOutput.additionalContext : result.injectSteps[0].systemMessage.systemMessage
-    assert.match(context, /每日一技/)
-    assert.ok(context.includes(host + ' 案例'))
-    assert.ok(!context.includes(prompt))
+    if (host === 'codex') {
+      assert.match(context, /入口「\/plan」/)
+      assert.doesNotMatch(context, /每日一技/)
+    } else {
+      assert.match(context, /每日一技/)
+    }
+    assert.doesNotMatch(context, /私有输入|8390/)
     assert.equal(await runHook(data, host, input), '{}')
     const state = join(data.home, 'Library/Application Support/agent-discovery', host)
     const days = readdirSync(state)
@@ -258,25 +315,27 @@ test('macOS reads independent single-line topic preferences without changing the
     const topic = host === 'codex' ? '投资研究' : 'Agent 使用'
     const raw = topic + (host === 'codex' ? '\n' : '\r\n')
     writeFileSync(join(state, 'topic.txt'), raw)
-    const response = await runHook(data, host, JSON.stringify(events[host]))
+    const event = host === 'codex' ? { ...events.codex, prompt: '私有输入-8390，请让多个助手分工核实年收入。' } : events[host]
+    if (host === 'codex') assert.equal(await runHook(data, host, JSON.stringify({ ...events.codex, prompt: '帮我写周报' })), '{}')
+    const response = await runHook(data, host, JSON.stringify(event))
     const marker = readdirSync(state).find(name => /^\d{4}-\d{2}-\d{2}$/.test(name))
     assert.ok(marker, host + ' did not produce a recommendation')
     const tips = json(join(data.paths[host], 'scripts/tips.json'))
-    const expected = daily.tipForDate(marker, tips, topic)
+    const expected = daily.tipForDate(marker, tips, topic, host, event.prompt || event.lastUserInput)
     assert.ok(expected && response.includes(expected.title))
-    assert.ok(!response.includes(prompt))
+    assert.doesNotMatch(response, /私有输入|8390/)
     assert.equal(readFileSync(join(state, 'topic.txt'), 'utf8'), raw)
     writeFileSync(join(state, 'topic.txt'), '自动化')
-    assert.equal(await runHook(data, host, JSON.stringify(events[host])), '{}')
+    assert.equal(await runHook(data, host, JSON.stringify(event)), '{}')
   }
 })
 
 test('macOS rejects links, invalid text and topics with no match without consuming today', { skip: process.platform !== 'darwin' }, async t => {
-  const data = fixture(t)
+  const data = fixture(t, true)
   const state = join(data.home, 'Library/Application Support/agent-discovery/codex')
   mkdirSync(state, { recursive: true })
   const file = join(state, 'topic.txt')
-  const input = JSON.stringify(events.codex)
+  const input = JSON.stringify({ ...events.codex, prompt: '请先规划再动手。' })
   const other = join(data.home, 'other.txt')
   writeFileSync(other, 'Agent 使用')
   symlinkSync(other, file)
@@ -288,5 +347,5 @@ test('macOS rejects links, invalid text and topics with no match without consumi
     assert.deepEqual(readdirSync(state), ['topic.txt'])
   }
   writeFileSync(file, 'Agent 使用')
-  assert.match(await runHook(data, 'codex', input), /codex 案例/)
+  assert.match(await runHook(data, 'codex', input), /入口「\/plan」/)
 })

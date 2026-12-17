@@ -45,7 +45,7 @@
 2. **先验证。** 在干净的 Mac 运行下方检查。PR 和 main 工作流只有读取权限。检查失败停止，不能用“构建通过”代替真实宿主及升级演练。
 3. **确认对象。** 明确仓库、版本、提交 SHA、可见性、制品清单、许可、CI 额度和公开范围。同一范围已有明确授权时沿用。未获授权只保留本地候选。不要创建远端标签或草稿。
 4. **冻结提交。** 获准后在通过检查的提交上打匹配标签，推送到正式仓库。标签工作流复验并打包，版本不符即失败。使用该次工作流的原始制品，保存运行链接和提交 SHA。不要另行重打包混用不同批次文件。
-5. **先草稿再公开。** 在 GitHub Releases 选择现有标签，填写发布说明，上传 Mac 合集、两个插件 ZIP 和外层 SHA256SUMS。核对附件后将草稿发布为稳定 Latest。建议启用[不可变发布](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/verify-release-integrity)。已发布标签和二进制不覆盖、不换包。
+5. **先草稿再公开。** 在 GitHub Releases 选择现有标签，填写发布说明，上传 Mac 合集、两个插件 ZIP、外层 SHA256SUMS、菜单栏应用 Yiji-macOS.zip 与独立的 Yiji-macOS.zip.sha256。核对附件后将草稿发布为稳定 Latest。建议启用[不可变发布](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/verify-release-integrity)。已发布标签和二进制不覆盖、不换包。
 6. **可选的 GitHub Pages。** 如果单独启用了 GitHub Pages，正式版发布后从同一标签手动运行该工作流，输入不含 v 的版本号。只部署经核对的正式包。Cloudflare Pages 独立从 main 构建，无需运行这个工作流。
 7. **验证通知。** 用上一版检查一次，忽略后再次打开时不重复提示。用当前版、离线设备及无网络授权的公司设备分别验证。没有用户明确授权，不发邮件、群消息或代订阅。
 
@@ -62,6 +62,7 @@ node scripts/verify-welcome.mjs
 node scripts/verify-journey.mjs
 node scripts/verify-guides.mjs
 npm run release:check
+scripts/package-menu.sh
 ```
 
 在标签工作流中，还会用模拟数据验证手册的检查开关、忽略版本和离线重试，并演练部署校验，确保错误标签、普通分支和被改动的下载包无法通过。

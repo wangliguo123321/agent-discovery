@@ -1,3 +1,4 @@
+import {officialItems,rssUrl} from '../../src/official.mjs'
 import {createHash} from 'node:crypto'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
@@ -44,7 +45,7 @@ function config(raw) {
   })
 }
 
-// This RSS feed also contains unrelated ChatGPT releases. Keep Codex entries
+// This RSS feed also contains unrelated ChatGPT releases. Keep Codex and desktop entries
 // and canonical anchors only. No HTML or free-form update body leaves the parser.
 const topics = [
   ['技能',/\bskills?\b/i], ['插件',/\bplugins?\b/i], ['快捷键',/shortcut|hotkey/i],
@@ -52,17 +53,8 @@ const topics = [
   ['协作',/subagent|multi-agent/i], ['浏览器',/browser/i], ['自动化',/automation|hooks?/i]
 ]
 function updates(raw) {
-  if (!/<rss\b/.test(raw) || !/<\/rss>\s*$/.test(raw)) throw Error('更新流不完整')
   const rows = []
-  for (const [,item] of raw.matchAll(/<item>(.*?)<\/item>/gs)) {
-    const title = item.match(/<title>([^<]+)<\/title>/)?.[1]?.replaceAll('&amp;','&').trim()
-    if (!title || !/\bCodex\b/i.test(title)) continue
-    const link = item.match(/<link>([^<]+)<\/link>/)?.[1] || ''
-    const anchor = /^https:\/\/(?:developers\.openai\.com\/codex|learn\.chatgpt\.com\/docs)\/changelog\/?#([a-z0-9-]{1,145})$/.exec(link)?.[1]
-    const time = Date.parse(item.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1])
-    if (!anchor || !Number.isFinite(time)) continue
-    const date = new Date(time).toISOString().slice(0,10)
-    const content = item.match(/<content:encoded>(.*?)<\/content:encoded>/s)?.[1] || ''
+  for (const {title,anchor,date,content} of officialItems(raw)) {
     const labels = topics.filter(([,pattern])=>pattern.test(content)).map(([name])=>name)
     rows.push({
       id:'update-'+anchor, title:(date+' · '+title).slice(0,200), kind:'更新',
@@ -77,7 +69,7 @@ function updates(raw) {
 const sources = [
   ['插件目录','https://api.github.com/repos/openai/plugins/git/trees/main?recursive=1',skills],
   ['配置结构','https://raw.githubusercontent.com/'+configPath,config],
-  ['更新日志',changelog+'/rss.xml',updates]
+  ['更新日志',rssUrl,updates]
 ]
 
 export async function discover(read) {

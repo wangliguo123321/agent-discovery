@@ -41,6 +41,7 @@ jobs:
       - run: npm run release:check
       - if: github.ref_type == 'tag'
         run: node scripts/rehearse-release.mjs
+      - run: scripts/package-menu.sh
       - uses: actions/upload-artifact@v7
         with:
           name: agent-discovery-mac

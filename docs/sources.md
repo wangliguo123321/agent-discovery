@@ -2,6 +2,14 @@
 
 [每周巡检](../.github/workflows/sources.yml)负责发现变化，编辑复核后才把中文卡片交给读者。采集日、内容发布日和每日推荐是三个独立时间点。没有值得发布的改动时，现有卡片继续按日轮换。
 
+## 读者端的新功能预览
+
+Mac 版和网站的 Codex 今日卡片可单独开启「更新设置 → 自动检查官方更新」。默认离线。应用启动、重新打开卡片或 ChatGPT 与 Codex 回到前台时，检查本地日期。网页在打开或恢复可见时检查。每天至多自动尝试一次，失败会提示并保留手册与上次成功的摘要。只读 OpenAI 更新流，限制 8 MiB，不发对话，不调用模型。
+
+官方同时发布多条消息时逐条识别，保留 Codex 和 Mac 桌面相关记录。发布日期后的第 1 至 7 个本地日，新项目按日期优先，再从已复核的手册中轮换。系统能筛去常见补丁与移动端标题，但标题或格式变化可能漏收或误收。语义、账号资格、教程步骤仍需复核。新公告只展示截短的官方文字和固定域名的来源。通过发布标识关联已复核教程，例如 Skydive。暂停、下架或已掌握的关联教程不会从原文再次推荐。
+
+卡片的本地阅读状态与对话插件独立，同一天操作过的卡片保持不变。勾选项和缓存仅在当前应用或浏览器保存。关闭同步会清除公告缓存。应用未运行不会唤醒系统，也不会有定时聊天。构建与验收见 [Mac 预览](../mac/README.md)。
+
 ## 看今天的变化
 
 1. 在已授权的 GitHub 仓库启用 Actions，默认分支使用 `main`。私有仓库默认只手动运行，确认额度后可设仓库变量 `ENABLE_PRIVATE_ACTIONS=true`，这也会开启推送和 PR 检查。定时工作流计划每周一北京时间 07:17 运行，也可在 **Actions → Weekly official sources → Run workflow** 选择默认分支补跑。首次启用前核对仓库可见性和 Actions 额度。[GitHub 定时运行](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)可能延迟，公开仓库连续 60 天无活动时会自动停用定时工作流。
@@ -14,7 +22,7 @@
 | --- | --- |
 | [OpenAI 插件目录树](https://api.github.com/repos/openai/plugins/git/trees/main?recursive=1) | 取插件名、技能目录和 SKILL.md 文件摘要。目录包含第三方插件，须核实提供方。[旧技能库已弃用](https://github.com/openai/skills)。 |
 | [Codex 配置结构](https://raw.githubusercontent.com/openai/codex/main/codex-rs/core/config.schema.json) | 读取 ConfigToml 的顶层键、可识别类型和对应定义的摘要。开发分支可能领先稳定版，单独引用的定义变化可能漏报。 |
-| [OpenAI 更新订阅](https://learn.chatgpt.com/docs/changelog/rss.xml) | 筛选标题含 Codex 且具有有效日期和官方锚点的条目，提取日期、标题、主题和正文摘要值。 |
+| [OpenAI 更新订阅](https://learn.chatgpt.com/docs/changelog/rss.xml) | 筛选标题含 Codex 或符合 Mac 桌面特征 且具有有效日期和官方锚点的条目，提取日期、标题、主题和正文摘要值。 |
 | [Antigravity 学习索引](https://antigravity.google/api/learning-index.json) | 读取 App、CLI、IDE、迁移指南和速查表的页面 ID、标题、网址和摘要值。技能、配置、用法按路径初分。 |
 | [Antigravity 中文索引](https://antigravity.google/api/i18n/zh-CN/docs-index.json) | 按页面 ID 补中文标题，缺译时沿用原题。中文索引请求失败时会报告异常。 |
 | [Antigravity 版本索引](https://antigravity.google/api/releases.json) | 分别读取 App、CLI、IDE 的最新版本号、日期、链接和更新要点涉及的主题，可能跳过两次巡检间的中间版本。 |

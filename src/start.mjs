@@ -39,6 +39,7 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
       <div class="supported">${ui('book-open')} Mac <i></i> ${manager?'安装与更新 · 第 '+esc(manager.revision)+' 期':'离线安装'}</div>
       <h1>只说目标，<em>让助手推荐做法</em></h1>
       <p>比如「帮我把这周的进展写成周报」。${manager?'开启主动推荐后，助手先写周报，再教你下周怎么省事。':'装好后直接说想做什么，不用记命令。'}</p>
+      <button class="textlink today-launch" data-act="today">看今天的 Mac 新用法，无需安装 →</button>
       <div class="quick-example" data-copy-zone><button class="textlink" data-start="quick">${ui('copy')}先试写一份周报，不安装</button>${copyStatus}</div>
       <div class="return-guide" data-copy-zone hidden><a class="textlink"></a><button class="textlink" data-start="single">复制单次试用</button>${copyStatus}</div>
     </div>
@@ -52,8 +53,8 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
           <div class="setup-title">${heading(2,manager?'把安装请求发给它':'下载后交给助手安装')}<button class="textlink" data-start="status">${ui('copy')}装过了？只检查</button></div>
           ${manager?`<p class="start-info">复制后粘贴到 Mac 上的 <b data-tool-name></b> 对话里。发送即允许联网安装个人技能、两本手册和更新检查脚本。替换旧版前会先问你。</p>
           <div class="assist-choice">
-            <label class="weekly-check"><input type="checkbox" data-start-assist autocomplete="off" aria-describedby="assist-note"><span>按任务主动推荐，每日学一招</span></label>
-            <p class="check-note" id="assist-note">每天首次合适的对话里学一招，之后仍按需推荐。备份后添加个人规则到 <code data-rules></code>，仅按日期去重，不记录问题。</p>
+            <label class="weekly-check"><input type="checkbox" data-start-assist autocomplete="off" aria-describedby="assist-note"><span>按任务主动推荐用法</span></label>
+            <p class="check-note" id="assist-note">需要时在回答里顺手介绍一种做法。备份后添加个人规则到 <code data-rules></code>，不记录问题。</p>
           </div>
           <label class="weekly-check"><input type="checkbox" data-start-weekly autocomplete="off" aria-describedby="weekly-note"><span>使用时每周最多联网检查一次更新</span></label>
           <p class="check-note" id="weekly-note">新装默认手动检查。已装过？勾选想开启的选项再发送，其余设置不变。</p>`:`<div class="offline-first">${download}${projectSteps}</div>`}
@@ -75,7 +76,7 @@ export function startWelcome({common,starters,ui,esc,openPanel,top,productMark,m
         <div class="check-tip">${ui('circle-check')}<p><b>期待看到什么？</b> <span class="expected"></span></p></div>
         <p class="grant-note">只看答案无法确认是否已接入。想确认助手有没有识别，请用第 2 步的「装过了？只检查」。</p>
         ${manager?`<div class="assist-help" data-copy-zone>
-          <p class="start-info"><b>每日一技什么时候出现？</b> 开启主动推荐后，第一条相关建议就是当天的一技。没有合适的对话时，不会在后台推送。</p>
+          <p class="start-info"><b>每日一技什么时候出现？</b> 随时点本页上方的「看今天的 Mac 新用法」。主动推荐是另一项可选设置，开启后助手也会在相关对话里介绍用法。</p>
           <button class="textlink" data-start="disable">${ui('copy')} 复制关闭主动推荐的请求</button>
           ${copyStatus}
         </div>`:''}

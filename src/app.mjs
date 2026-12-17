@@ -1,3 +1,4 @@
+import {mountToday} from './today-view.mjs'
 import {guideParts,alternatives,matchesEntry,terminalOnly,isSlash} from './guide.mjs'
 import {startWelcome} from './start.mjs'
 import {trialText} from './connect.mjs'
@@ -19,7 +20,7 @@ const originalNews=parseFeed(news)
 let imported=[]
 try{if(saved.feed) imported=parseFeed(saved.feed,true)}catch{delete saved.feed}
 let topic=topics.includes(saved.dailyTopic)?saved.dailyTopic:'全部'
-let page='explore', app='all', cat='全部', entry='all', mastery='all', selected=saved.dailyTool==='codex'?'codex':'antigravity', timer, returnFocus, current
+let page='explore', app='all', cat='全部', entry='all', mastery='all', selected=saved.dailyTool==='antigravity'?'antigravity':'codex', timer, returnFocus, current
 const icons=['wand-sparkles','zap','users','mouse-pointer-2','settings','clock','blocks']
 const esc = v=> String(v).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))
 const ui = (i,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${i}"/></svg>`
@@ -45,16 +46,24 @@ function bookmark(g,withText=false){
 }
 function feature(){
   const pool=dailyPool(groups[selected],topic)
-  const d=new Date(), g=pickDaily(pool,d)
+  const d=new Date()
+  const interactive=selected==='codex'&&topic==='全部'
+  const g=interactive?today.current:pickDaily(pool,d)
+  if(interactive&&(!g||g.news)){
+    $('#featured').innerHTML='<div class="date"><b>Mac · 每日一技</b></div><h1>'+esc(g?.title||'今天的内容都看完了')+'</h1>'+
+      '<p>'+esc(g?.summary||'你可以恢复跳过的卡片，或继续查阅手册。')+'</p>'+
+      '<div class="cta"><button class="black" data-act="today">'+(g?'查看官方速览':'查看设置')+'</button></div><div class="cycle"><button data-act="switch">看 Antigravity</button></div>'
+    return
+  }
   if(!g){
     $('#featured').innerHTML=`<h1>暂无匹配的用法</h1><p>${products[selected]} 中还没有适合本版本的这类用法。</p><button data-act="switch" class="light">换个工具</button>`
     return
   }
   $('#featured').innerHTML=`<div class="date"><b>${ui('sparkles')}每日一技${topic==='全部'?'':' · '+topic}</b><span></span>${d.getMonth()+1} 月 ${d.getDate()} 日　周${'日一二三四五六'[d.getDay()]}</div>
     <h1>${esc(g.title)}</h1>
-    <div class="desc">${prod(selected)}<i></i>${esc(g.command)}${terminalOnly(g)?' · 仅终端':''}</div>
+    <div class="desc">${g.id==='codex-skydive'?'':prod(selected)+'<i></i>'}${esc(g.command)}${terminalOnly(g)?' · 仅终端':''}</div>
     <p>${esc(g.summary)}</p>
-    <div class="cta"><a class="black" href="#guide/${g.id}">了解这项能力 ${ui('arrow-up-right')}</a>${bookmark(g,true)}</div>
+    <div class="cta"><a class="black" href="#guide/${g.id}">${interactive?'详细用法':'了解这项能力'} ${ui('arrow-up-right')}</a>${interactive?'<button class="light" data-act="today">'+(g.id==='codex-skydive'?'试着圈一下':'今日卡片')+'</button>':bookmark(g,true)}</div>
     <div class="cycle"><button data-act="switch">看 ${selected==='antigravity'?'Codex':'Antigravity'} ${ui('arrow-right')}</button></div>`
 }
 const chip = (act,k,name,active)=>`<button data-act="${act}" data-id="${k}" aria-pressed="${active}">${name}</button>`
@@ -107,7 +116,7 @@ function top(title){
 function openPanel(html){
   if(!panel.open) returnFocus=document.activeElement
   panel.innerHTML=html
-  if(!panel.open) panel.showModal(); else panel.querySelector(".close").focus()
+  if(!panel.open) panel.showModal(); else panel.querySelector(".close")?.focus()
   panel.scrollTop=0
   document.body.classList.add('modal')
 }
@@ -132,6 +141,7 @@ function detail(g){
   const trial=trialText(g)
   current=g
   document.title=g.title+' · 一技之长'
+  if(today.current?.id===g.id)today.touch()
   openPanel(`${top(prod(product(g))+'<span class="sep">/</span>'+g.category+(terminalOnly(g)?' · 仅终端':''))}
     <div class="inside lesson"><div class="guide-entry">${cmd(g)}${isSlash(g)?'<span>斜杠命令</span>':''}${related?'<button data-act="compare-options">相近能力怎么选 ↓</button>':''}</div>
     <div class="detailtitle"><h2 id="dialogTitle">${esc(g.title)}</h2>${bookmark(g)}</div>
@@ -146,7 +156,7 @@ function detail(g){
     ${related}
     <details class="example"><summary>${trial?'创建定时任务的示例':'看一个例子'}<span>${trial?'发送后会安排任务，运行会消耗助手用量':'可选，按自己的任务改写'}</span>${ui('chevron-right')}</summary>
       <p>${esc(g.example)}</p><button data-act="copy">${ui('copy')}${trial?'复制创建定时任务的请求':'复制示例'}</button></details>
-    <a href="#start/${g.id}" data-connect="${product(g)}" class="connect-guide">接入 ${products[product(g)]}，说目标就能问做法 ${ui('arrow-up-right')}</a>
+    ${g.id==='codex-skydive'?'<a class="connect-guide" href="https://learn.chatgpt.com/docs/features/skydive" target="_blank" rel="noopener noreferrer">打开官方交互演示 ↗</a>':`<a href="#start/${g.id}" data-connect="${product(g)}" class="connect-guide">接入 ${products[product(g)]}，说目标就能问做法 ${ui('arrow-up-right')}</a>`}
     <div class="guide-topics">${topicsFor(g).map(t=>`<span>${esc(t)}</span>`).join('')}<button data-act="feedback" data-id="${g.id}">反馈这条用法 ↗</button></div>
     ${comparison(g)}<div class="source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">官方说明 ${ui('external-link')}</a> <span>${(g.reviewed||"2026-12-13").replaceAll("-",".")} 查阅文档 · 未逐项实测</span></div></div>
     <div class="actions"><button data-act="link">${ui('link')}${location.protocol==='file:'?'复制官方链接':'复制链接'}</button>
@@ -158,6 +168,7 @@ function closePanel(){
   if(returnFocus?.isConnected) returnFocus.focus({preventScroll:true})
 }
 function dismiss(){
+  if(location.hash==='#today')history.replaceState(null,'','#explore')
   if(location.hash.startsWith('#guide/')){
     const depth=history.state?.guideDepth
     if(Number.isSafeInteger(depth)&&depth>0){history.go(-depth);return}
@@ -182,7 +193,7 @@ function navigate(hash){
 
 function install(){
   openPanel(`${top(ui('package')+'macOS · v'+version)}
-  <div class="inside"><h2 id="dialogTitle">把每日一技带进对话</h2><p class="lead">按需安装。每款插件均内置离线手册，在本机当天第一次符合条件的对话中向模型提供一条建议。是否展示取决于模型。</p>
+  <div class="inside"><h2 id="dialogTitle">按任务推荐用法</h2><p class="lead">按需安装。两款插件均内置离线手册。Codex 只在匹配到任务时给助手一条建议，每天最多一次。是否展示取决于模型。</p>
   <div class="install-row">${prod('codex')}<a href="./codex-mac.zip" download class="black">${ui('download')}下载 Codex 插件</a></div>
   <ol><li>解压到固定位置，保留 codex 文件夹内的隐藏目录。</li><li>在终端输入 <code>codex plugin marketplace add</code>，加一个空格，拖入 codex 文件夹并回车。</li><li>在桌面插件目录安装「一技之长」，按提示复核并信任每日建议 Hook。</li></ol>
   <div class="install-row">${prod('antigravity')}<a href="./antigravity-mac.zip" download class="black">${ui('download')}下载 Antigravity 插件</a></div>
@@ -218,10 +229,21 @@ const report=code=>feedback.report(code)
 const channel=startCatalog({base,bundled,repo:repository,esc,report,refresh:messages,
   downloads:contentDownload && location.protocol!=='file:',changed:()=>{
   rebuild()
+  today.open()
   render()
   if(current)route()
 }})
 rebuild()
+const dailyRoot=document.createElement('div')
+dailyRoot.id='daily-root'
+const today=mountToday({root:dailyRoot,guides:()=>groups.codex,learned,close:dismiss,changed:feature})
+function openToday(){
+  today.open()
+  openPanel('<span id="dialogTitle" hidden>每日一技</span>')
+  panel.append(dailyRoot)
+  dailyRoot.querySelector('button')?.focus({preventScroll:true})
+}
+today.open()
 const versions=startUpdates({repository,version,render:messages,report})
 function messages(){
   const all=[...imported,...updates].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
@@ -294,6 +316,7 @@ function route(){
   }
   if(id) toast('未找到该条目，已返回手册')
   render()
+  if(target==='today')openToday()
   if(Number.isFinite(restored?.listY))window.scrollTo(0,restored.listY)
 }
 function render(){
@@ -354,6 +377,7 @@ document.addEventListener('click',async e=>{
   if(!b)return
   const {act, id}=b.dataset
   switch(act){
+    case 'today':openToday();break
     case 'close':dismiss();break
     case 'topic':
       if(id==='全部'||topics.includes(id)){
@@ -391,7 +415,7 @@ document.addEventListener('click',async e=>{
       if(!panel.open&&disk)toast(fav.has(id)?'已加入我的收藏':'已取消收藏')
       break
     }
-    case 'learn':toggle(learned,current.id);persist();showCards()
+    case 'learn':toggle(learned,current.id);persist();today.open();showCards()
       b.setAttribute('aria-pressed',String(learned.has(current.id)))
       b.innerHTML=ui('circle-check')+(learned.has(current.id)?'已掌握 · 撤销':'标记为已掌握');break
     case 'compare-options':{
@@ -438,7 +462,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('hashchange',route)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){feature(); versions.checkIfDue();channel.checkIfDue()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){today.open(); versions.checkIfDue();channel.checkIfDue()}})
 const welcome=startWelcome({common,starters,ui,esc,openPanel,top,productMark,manager,initialHost:()=>selected})
 route()
 versions.checkIfDue()
@@ -448,5 +472,5 @@ let displayedDay=new Date().toDateString()
 setInterval(()=>{
   if(document.hidden || displayedDay===new Date().toDateString())return
   displayedDay=new Date().toDateString()
-  feature();channel.checkIfDue()
+  today.open();channel.checkIfDue()
 },60000)

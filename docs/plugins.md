@@ -29,13 +29,13 @@
 
 ## 怎么确认生效
 
-- **直接说目标。** 新开本地对话，问「每周五都要整理项目进展，有什么省事办法？」可以看看助手是否介绍了定时生成草稿的入口。需要核验来源时，在技能选择器中选 `agent-discovery` 下的 `guide`，或查阅 `skills/guide/references/index.md`。
-- **留意每日一技。** 开启 Hook 后，本机每个助手每天最多向当前模型提供一次建议。助手可以把它融入回复，也可能略过。没有后台弹窗。换会话不会重新触发当天的插件建议。
+- **直接说目标。** 比如在 Codex 中问「找不到冻结首行，怎样在屏幕上圈出这个按钮？」。如果助手建议 [Skydive](https://learn.chatgpt.com/docs/features/skydive)，请到 Mac 版 ChatGPT 左下角头像旁找入口。该功能分批开放，使用会共享屏幕、消耗账号额度。插件不会代你启动。要核验其他用法，可在技能选择器中选 `agent-discovery` 下的 `guide`，或查阅 `skills/guide/references/index.md`。
+- **在工作时顺手学。** 开启 Hook 后，本机每个助手每天最多向模型提供一次建议。Codex 只在匹配当前任务时给出建议，可能在进度说明或答复里自然提一句，也可能略过。插件不会定时发消息，不要求在答案末尾加标签。接入页的个人规则单独生效，开启后仍可能显示「每日一技」。
 - **没看到提示。** 先检查本地运行模式、插件启用状态和 Hook 审核。在 `~/Library/Application Support/agent-discovery/` 的 `codex` 或 `antigravity` 子目录中查看是否有今天日期的空文件夹。插件和同一助手的主动推荐共用这条记录，它只能证明当天的名额已经使用。当天再换任务，开启了主动推荐的助手仍可按需给出相应做法。
 
 ## 只推荐感兴趣的用途
 
-插件默认在当前助手的全部用法里优先匹配本次任务。设定了用途后，只在该用途内匹配。没有直接匹配项时，按 Mac 本地日期轮换。两端可以各选一项，比如 Codex 推荐「投资研究」，Antigravity 推荐「Agent 使用」。网页、两款插件和不同电脑的选择相互独立。手动查询仍可访问整份手册。
+插件默认在当前助手的全部用法里优先匹配本次任务。设定了用途后，只在该用途内匹配。没有匹配项时，Codex 保留当天的推荐机会，Antigravity 按 Mac 本地日期轮换。两端可以各选一项，比如 Codex 推荐「投资研究」，Antigravity 推荐「Agent 使用」。网页、两款插件和不同电脑的选择相互独立。手动查询仍可访问整份手册。
 
 1. 在 Finder 按 ⌘⇧G 前往 `~/Library/Application Support/agent-discovery/`。如果还没有这个目录，先前往 `~/Library/Application Support/`，创建 `agent-discovery` 文件夹。
 2. 在里面打开或新建 `codex` 或 `antigravity` 文件夹。用文本编辑器打开其中的 `topic.txt`。没有该文件时新建 UTF-8 纯文本文件，确认文件名为 `topic.txt`，不带其他后缀。
@@ -43,7 +43,7 @@
 
 `Agent 使用`　`投资研究`　`办公写作`　`开发调试`　`自动化`　`信息调研`
 
-例如，想让 Codex 轮换投资研究用法，就在 `~/Library/Application Support/agent-discovery/codex/topic.txt` 中保存以下内容。
+例如，想让 Codex 只在匹配投资研究用法时提示，就在 `~/Library/Application Support/agent-discovery/codex/topic.txt` 中保存以下内容。
 
 ```text
 投资研究

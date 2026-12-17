@@ -51,7 +51,7 @@ function coachText(host,manager,enable){
   return [
     enable?'我同意开启按任务主动推荐和每日一技。仅在以上版本和清单都核验通过后继续。':'请只为这台 Mac 的 '+tools[host].name+' 关闭一技之长的主动推荐和每日一技规则。允许联网下载关闭脚本。不要安装、升级或改动其他设置。',
     '在本机新建临时目录，下载 https://yijizhichang.pages.dev/yiji/coach.sh 为 coach.sh。核对 SHA-256 为 '+manager.coachSha256+' 并检查脚本范围。校验不符、无权限或非本地 Mac 时停止。不要提权、安装插件、创建后台任务或上传数据。',
-    enable?'只在 '+rule+' 追加一技之长个人规则，已有文件先备份，保留其他内容。允许在本机按日期去重，不保存问题。运行 /bin/sh coach.sh '+host+' enable。':'仅移除 '+rule+' 中一技之长添加的完整规则段，保留其余内容。运行 /bin/sh coach.sh '+host+' disable。回读确认并提示我新开对话。',
+    enable?'只在 '+rule+' 追加或升级一技之长个人规则，已有文件先备份，保留其他内容。允许在本机按日期去重，不保存问题。运行 /bin/sh coach.sh '+host+' enable。':'仅移除 '+rule+' 中一技之长添加的完整规则段，保留其余内容。运行 /bin/sh coach.sh '+host+' disable。回读确认并提示我新开对话。',
     '若规则冲突请停止，不手动改写。告诉我实际结果和备份位置。'
   ].join('\n')
 }

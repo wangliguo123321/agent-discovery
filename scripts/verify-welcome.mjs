@@ -40,7 +40,7 @@ try{
   const assist=$('[data-start-assist]')
   const website=Boolean(seed.manager)
   const labels={antigravity:'Antigravity',codex:'Codex'}
-  assert.equal(await current(),'antigravity')
+  assert.equal(await current(),'codex')
   assert.equal(await weekly.count(),website?1:0)
   assert.equal(await assist.count(),website?1:0)
   assert.equal(await $('[data-start=disable]').count(),website?1:0)

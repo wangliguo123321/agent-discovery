@@ -1,25 +1,10 @@
 {
   "schema": 2,
-  "revision": 4,
-  "published": "2026-12-13",
-  "title": "先认识能力，再选工具 · 从 /teamwork 开始",
+  "revision": 5,
+  "published": "2026-12-16",
+  "title": "Skydive · 让 ChatGPT 在 Mac 上边做边教",
   "highlights": [
-    "antigravity-teamwork",
-    "codex-subagents",
-    "antigravity-swarm",
-    "codex-plan",
-    "antigravity-boost",
-    "codex-status",
-    "antigravity-run-workflow",
-    "codex-fork",
-    "antigravity-subagents",
-    "codex-goal",
-    "antigravity-interface-layout",
-    "codex-new",
-    "antigravity-built-in-skills",
-    "antigravity-learn",
-    "antigravity-automation",
-    "antigravity-compact"
+    "codex-skydive"
   ],
   "entries": [
     {
@@ -2168,6 +2153,35 @@
       "note": "默认按正则表达式匹配。搜索词带大写字母时还会区分大小写。如果结果和预期不同，先检查大小写和特殊符号。",
       "source": "https://antigravity.google/docs/cli/commands/codesearch/",
       "reviewed": "2026-12-13"
+    },
+    {
+      "id": "codex-skydive",
+      "title": "让 Skydive 在屏幕上圈出按钮",
+      "summary": "找不到表格里「冻结首行」在哪？让它先指给你看。也能用语音或文字指挥它跨应用操作，途中随时改口。",
+      "category": "效率",
+      "command": "ChatGPT Mac · Skydive",
+      "keywords": [
+        "Skydive",
+        "桌面控制",
+        "语音",
+        "屏幕标注",
+        "圈出按钮",
+        "跨应用",
+        "用途/Agent 使用",
+        "用途/办公写作"
+      ],
+      "steps": [
+        "适用场景｜换了不熟悉的软件，想边看屏幕边学操作。先用一份空白测试表，收起私密窗口与通知。",
+        "使用前提｜更新 Mac 版 ChatGPT。首发面向支持地区的 Business Premium 席位和 Pro 用户（Pro 暂不含欧洲经济区、英国和瑞士），分批开放。需允许录屏和控制 Mac，打字无需麦克风。",
+        "找到入口｜点 ChatGPT 左下角头像旁的 Skydive。看不到可退出再打开，仍没有请核对账号和开放范围。无需在 Codex 输入斜杠命令。",
+        "先让它指路｜打开一张演示表，在 Skydive 里打字让它只圈出冻结首行的入口。留意屏幕上的标注，核对表格未被改动。",
+        "途中改口｜也可以说「改成指给我看在哪里筛选，仍然别点击」。它能边听边做，先说清限制。点 Stop 取消当前操作，语音用完点波形结束连接。"
+      ],
+      "example": "只在屏幕上圈出这张演示表里冻结首行的入口，先别点击，也不要修改表格。",
+      "check": "屏幕上出现指向相应入口的标注，表格内容保持原样。若菜单藏在下一级，可先自行展开，再让它标出具体选项。",
+      "note": "实际使用会共享屏幕并消耗账号额度，语音静默监听也计入。请全程看着操作，涉及敏感数据时先关闭会话。",
+      "source": "https://learn.chatgpt.com/docs/features/skydive",
+      "reviewed": "2026-12-16"
     }
   ],
   "lifecycle": [
@@ -2253,6 +2267,14 @@
       "reviewed": "2026-12-13",
       "reason": "Last turn 在多仓库对话里会展示所有关联仓库。",
       "source": "https://learn.chatgpt.com/docs/code-review"
+    },
+    {
+      "id": "codex-skydive",
+      "status": "active",
+      "client": "codex-app",
+      "reviewed": "2026-12-16",
+      "reason": "2026 年 12 月 14 日官宣，入口在 ChatGPT Mac 桌面端，按账号分批开放。",
+      "source": "https://openai.com/index/meet-skydive/"
     }
   ]
 }

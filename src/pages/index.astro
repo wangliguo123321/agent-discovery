@@ -13,6 +13,7 @@ import starters from '../../content/starters.json'
 import welcomeStyle from '../start.css?raw'
 import guideStyle from '../guide.css?raw'
 import style from '../style.css?raw'
+import todayStyle from '../today.css?raw'
 import codex from '../../content/codex.json'
 import antigravity from '../../content/antigravity.json'
 import news from '../../content/updates.json'
@@ -47,7 +48,7 @@ const credit = ['minisearch/LICENSE.txt','lucide-static/LICENSE'].map(fn=>readFi
     <meta name="referrer" content="no-referrer"/>
     <title>一技之长 · AI 技能手册</title>
     <link rel="icon" href={'data:image/svg+xml,'+encodeURIComponent(brand)}/>
-    <style is:inline set:html={style+'\n'+feedbackStyle+'\n'+welcomeStyle+'\n'+guideStyle}></style>
+    <style is:inline set:html={style+'\n'+feedbackStyle+'\n'+welcomeStyle+'\n'+guideStyle+'\n'+todayStyle}></style>
   </head>
   <body>
     <svg aria-hidden="true" width="0" height="0" class="sprites" set:html={icons}></svg>
